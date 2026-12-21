@@ -1,5 +1,32 @@
 # Go Nepal Expedition — Tours, Treks, Kailash Yatra & Vehicle Rental Platform
 
+## Quick Hosting Stack Summary
+1. **Next.js `16.4.6`** — Full-stack framework (App Router, Turbopack, API Route Handlers)
+2. **React `19.3.0`** — Frontend UI library (`react-dom` `19.3.0`)
+3. **TypeScript `5`** — Static typing across frontend & backend
+4. **Prisma `6.19.3`** — ORM, migrations & database seeding (`@prisma/client`)
+5. **PostgreSQL** — Relational production database (`DATABASE_URL`)
+6. **Tailwind CSS `4.3.3`** — Utility styling (`@tailwindcss/turbopack`) + custom CSS
+7. **Authentication & Security** — `jose` (JWT), `@node-rs/argon2` & `bcryptjs` (password hashing), `otpauth` (TOTP 2FA), `qrcode`, `zod` (validation)
+8. **Nodemailer `10.6.1`** — Transactional SMTP email delivery
+9. **Lucide React `1.73.0`** — Icon library
+10. **jsPDF `4.2.1`** — Client-side PDF itinerary/booking export
+11. **Node.js `20+` & npm** — Runtime & package manager (`tsx` for seed/sync scripts)
+
+**Required Environment Variables for Hosting** (see `env.example`):
+- `DATABASE_URL` (PostgreSQL connection string)
+- Auth / JWT secrets & cookie settings
+- SMTP credentials (`Nodemailer`)
+- Optional: Google OAuth, Turnstile, Google Analytics IDs
+
+**Build & Start Commands for Hosting:**
+```bash
+npm install && npx prisma generate && npm run build
+npm run start
+```
+
+---
+
 ## Components, Backend & Tech Stack
 
 ### 1. Frontend Stack
