@@ -1,0 +1,22 @@
+/* =========================================
+   BACKEND / ADMIN COMMAND PORTAL STYLES
+   Scoped strictly to /admin/* routes
+========================================= */
+.admin-portal {
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --radius-2xl: 12px;
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.admin-portal input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.admin-portal select,
+.admin-portal textarea {
+  border-radius: 6px;
+}
+
+.admin-portal table {
+  border-collapse: collapse;
+}

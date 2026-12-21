@@ -1,0 +1,1042 @@
+import { cacheLife, cacheTag } from "next/cache";
+import prisma from "@/backend/lib/prisma";
+import {
+  getFallbackJournalPosts,
+  getFallbackTaxonomy,
+  getFallbackTrips,
+} from "@/backend/lib/fallback-catalog";
+import { normalizeReviewSource } from "@/backend/lib/review-utils";
+import {
+  parseCustomSections,
+  parsePriceTiers,
+  parseServiceGroups,
+} from "@/backend/lib/weather-locations";
+import type {
+  ArchiveEntryDTO,
+  ComparableTripDTO,
+  DestinationTaxonomyDTO,
+  ExpeditionObjectiveDTO,
+  GalleryItemDTO,
+  JournalPostDTO,
+  LegalDocumentDTO,
+  NavTripDTO,
+  PageSeoDTO,
+  SiteSettingDTO,
+  TeamMemberDTO,
+  TrekRouteDTO,
+  TripDTO,
+  TripReviewDTO,
+} from "@/backend/lib/types";
+
+const DEFAULT_SITE_SETTINGS: SiteSettingDTO = {
+  id: "default",
+  siteName: "Go Nepal Expedition",
+  tagline: "Himalayan Field Journal & Premium Expeditions",
+  contactEmail: "info@gonepalexpedition.com",
+  contactPhone: "+977-1-4700000",
+  whatsappNumber: "+9779800000000",
+  officeAddress: "Thamel, Kathmandu 44600, Nepal",
+  officeHours: "Sun–Fri · 9 AM – 6 PM NPT",
+  footerDescription:
+    "Kathmandu-based trekking and mountaineering outfitter leading small groups across Nepal, Tibet, and Bhutan with local Sherpa leadership.",
+  registrationNo: "Govt. Regd. 58177/068/069 · TAAN · NMA · NTB",
+  australiaWhatsapp: "+61 426 378 149",
+  japanWhatsapp: "+81 80 4107 0813",
+  defaultCurrency: "USD",
+  usdExchangeRate: 135.0,
+  announcementBanner: null,
+  announcementActive: false,
+  instagramUrl: null,
+  facebookUrl: null,
+  tiktokUrl: null,
+  youtubeUrl: null,
+  tripadvisorUrl: null,
+  gaMeasurementId: null,
+  gtmContainerId: null,
+  googleSiteVerification: null,
+  bingSiteVerification: null,
+  facebookPixelId: null,
+  defaultMetaTitle:
+    "Go Nepal Expedition | Nepal Trekking & Himalayan Expeditions — Go Nepal Expedition",
+  defaultMetaDescription:
+    "Licensed Kathmandu Sherpa guides leading Everest Base Camp, Annapurna Circuit, Manaslu, Langtang, Tibet & Bhutan treks. Transparent pricing, acclimatization-first itineraries, and 24/7 mountain safety.",
+  defaultOgImage: "/images/trips/hero-ama-dablam.jpg",
+};
+
+type PrismaTripFull = NonNullable<
+  Awaited<ReturnType<typeof queryTripFullBySlug>>
+>;
+
+async function queryTripFullBySlug(slug: string) {
+  return prisma.trip.findFirst({
+    where: { slug, isPublished: true },
+    include: {
+      itinerary: { orderBy: { dayOrder: "asc" } },
+      departures: {
+        where: { status: { not: "CANCELLED" } },
+        orderBy: { startDate: "asc" },
+      },
+      faqs: { orderBy: { sortOrder: "asc" } },
+      reviews: {
+        where: { isPublished: true },
+        orderBy: { createdAt: "desc" },
+      },
+    },
+  });
+}
+
+function cleanPublicField(raw: string): string {
+  return raw
+    .replace(/^\*{0,2}\s*(Area\s*Label|Tagline|Location|Region)\s*:?\s*\*{0,2}\s*/i, "")
+    .replace(/\*\*/g, "")
+    .trim();
+}
+
+function serializeTrip(t: PrismaTripFull): TripDTO {
+  return {
+    id: t.id,
+    slug: t.slug,
+    name: t.name,
+    country: t.country,
+    categories: t.categories,
+    region: t.region,
+    area: cleanPublicField(t.area),
+    image: t.image,
+    gallery: t.gallery,
+    mapImage: t.mapImage,
+    videoUrl: t.videoUrl,
+    days: t.days,
+    maxAltitude: t.maxAltitude,
+    difficulty: t.difficulty,
+    price: t.price,
+    priceUsd: t.priceUsd,
+    groupMax: t.groupMax,
+    seasonMonths: t.seasonMonths,
+    start: t.startPoint,
+    end: t.endPoint,
+    tagline: cleanPublicField(t.tagline),
+    overview: t.overview,
+    itineraryIntro: t.itineraryIntro,
+    highlights: t.highlights,
+    includes: t.includes,
+    excludes: t.excludes,
+    gearList: t.gearList,
+    accommodationSummary: t.accommodationSummary,
+    mealsSummary: t.mealsSummary,
+    transportSummary: t.transportSummary,
+    weatherLocation: t.weatherLocation,
+    weatherLat: t.weatherLat,
+    weatherLon: t.weatherLon,
+    customSections: parseCustomSections(t.customSections),
+    includeGroups: parseServiceGroups(t.includeGroups),
+    excludeGroups: parseServiceGroups(t.excludeGroups),
+    priceTiers: parsePriceTiers(t.priceTiers),
+    badge: t.badge,
+    isPublished: t.isPublished,
+    isFeatured: t.isFeatured,
+    isTopTrek: Boolean(t.isTopTrek),
+    featuredOrder: t.featuredOrder,
+    metaTitle: t.metaTitle,
+    metaDescription: t.metaDescription,
+    metaKeywords: t.metaKeywords,
+    focusKeyword: t.focusKeyword,
+    ogImage: t.ogImage,
+    canonicalUrl: t.canonicalUrl,
+    updatedAt: t.updatedAt.toISOString(),
+    itinerary: t.itinerary.map((d) => ({
+      id: d.id,
+      dayOrder: d.dayOrder,
+      day: d.dayLabel,
+      title: d.title,
+      altitude: d.altitude,
+      note: d.note,
+      meals: d.meals,
+      accommodation: d.accommodation,
+      distanceKm: d.distanceKm,
+      durationHrs: d.durationHrs,
+      transport: d.transport,
+      image: d.image,
+      guideLabel: d.guideLabel,
+      guideUrl: d.guideUrl,
+      tips: d.tips ?? [],
+    })),
+    departures: t.departures.map((dep) => ({
+      id: dep.id,
+      startDate: dep.startDate.toISOString(),
+      endDate: dep.endDate ? dep.endDate.toISOString() : null,
+      priceOverride: dep.priceOverride,
+      seatsTotal: dep.seatsTotal,
+      seatsBooked: dep.seatsBooked,
+      status: dep.status,
+      notes: dep.notes,
+    })),
+    faqs: t.faqs.map((f) => ({
+      id: f.id,
+      question: f.question,
+      answer: f.answer,
+      sortOrder: f.sortOrder,
+    })),
+    reviews: t.reviews.map((r) => ({
+      id: r.id,
+      tripId: r.tripId ?? null,
+      tripName: r.tripName ?? t.name,
+      tripSlug: t.slug,
+      authorName: r.authorName,
+      authorCountry: r.authorCountry,
+      avatarUrl: r.avatarUrl ?? null,
+      rating: r.rating,
+      title: r.title,
+      comment: r.comment,
+      source: normalizeReviewSource(r.source),
+      tripDate: r.tripDate ? r.tripDate.toISOString() : null,
+      verified: r.verified ?? true,
+      isPublished: r.isPublished ?? true,
+      showOnHome: r.showOnHome ?? true,
+    })),
+  };
+}
+
+export async function getSiteSettingsDirect(): Promise<SiteSettingDTO> {
+  try {
+    const row = await prisma.siteSetting.findUnique({
+      where: { id: "default" },
+    });
+
+    if (!row) return DEFAULT_SITE_SETTINGS;
+
+    return {
+      id: row.id,
+      siteName: row.siteName,
+      tagline: row.tagline,
+      contactEmail: row.contactEmail,
+      contactPhone: row.contactPhone,
+      whatsappNumber: row.whatsappNumber,
+      officeAddress: row.officeAddress ?? DEFAULT_SITE_SETTINGS.officeAddress,
+      officeHours: row.officeHours ?? DEFAULT_SITE_SETTINGS.officeHours,
+      footerDescription:
+        row.footerDescription ?? DEFAULT_SITE_SETTINGS.footerDescription,
+      registrationNo: row.registrationNo ?? DEFAULT_SITE_SETTINGS.registrationNo,
+      australiaWhatsapp:
+        row.australiaWhatsapp ?? DEFAULT_SITE_SETTINGS.australiaWhatsapp,
+      japanWhatsapp: row.japanWhatsapp ?? DEFAULT_SITE_SETTINGS.japanWhatsapp,
+      defaultCurrency: row.defaultCurrency ?? DEFAULT_SITE_SETTINGS.defaultCurrency,
+      usdExchangeRate: row.usdExchangeRate ?? DEFAULT_SITE_SETTINGS.usdExchangeRate,
+      announcementBanner: row.announcementBanner ?? null,
+      announcementActive: Boolean(row.announcementActive),
+      instagramUrl: row.instagramUrl ?? null,
+      facebookUrl: row.facebookUrl ?? null,
+      tiktokUrl: row.tiktokUrl ?? null,
+      youtubeUrl: row.youtubeUrl ?? null,
+      tripadvisorUrl: row.tripadvisorUrl ?? null,
+      gaMeasurementId: row.gaMeasurementId,
+      gtmContainerId: row.gtmContainerId,
+      googleSiteVerification: row.googleSiteVerification,
+      bingSiteVerification: row.bingSiteVerification,
+      facebookPixelId: row.facebookPixelId,
+      defaultMetaTitle: row.defaultMetaTitle,
+      defaultMetaDescription: row.defaultMetaDescription,
+      defaultOgImage: row.defaultOgImage,
+    };
+  } catch {
+    return DEFAULT_SITE_SETTINGS;
+  }
+}
+
+export async function getSiteSettings(): Promise<SiteSettingDTO> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("settings");
+
+  return getSiteSettingsDirect();
+}
+
+export async function getPageSeo(routePath: string): Promise<PageSeoDTO | null> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("seo", `seo-${routePath}`);
+
+  try {
+    const row = await prisma.pageSeo.findUnique({
+      where: { routePath },
+    });
+
+    if (!row) return null;
+
+    return {
+      routePath: row.routePath,
+      pageLabel: row.pageLabel,
+      metaTitle: row.metaTitle,
+      metaDescription: row.metaDescription,
+      metaKeywords: row.metaKeywords,
+      ogTitle: row.ogTitle,
+      ogDescription: row.ogDescription,
+      ogImage: row.ogImage,
+      canonicalUrl: row.canonicalUrl,
+      noIndex: row.noIndex,
+      structuredDataJson: row.structuredDataJson,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function getDestinationTaxonomy(): Promise<DestinationTaxonomyDTO> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("taxonomy", "trips");
+
+  try {
+    const [countries, categories, regions] = await Promise.all([
+      prisma.destinationCountry.findMany({
+        where: { isActive: true },
+        orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+        select: {
+          id: true,
+          slug: true,
+          name: true,
+          blurb: true,
+          heroImage: true,
+          sortOrder: true,
+          isActive: true,
+        },
+      }),
+      prisma.tripCategory.findMany({
+        where: { isActive: true },
+        orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+        select: {
+          id: true,
+          slug: true,
+          name: true,
+          blurb: true,
+          heroImage: true,
+          groupByRegion: true,
+          sortOrder: true,
+          isActive: true,
+        },
+      }),
+      prisma.destinationRegion.findMany({
+        where: { isActive: true },
+        orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+        select: {
+          id: true,
+          slug: true,
+          name: true,
+          countryId: true,
+          countrySlug: true,
+          blurb: true,
+          heroImage: true,
+          seoContent: true,
+          metaTitle: true,
+          metaDescription: true,
+          focusKeyword: true,
+          sortOrder: true,
+          isActive: true,
+        },
+      }),
+    ]);
+
+    if (countries.length === 0 && regions.length === 0) {
+      return getFallbackTaxonomy();
+    }
+    return { countries, categories, regions };
+  } catch {
+    return getFallbackTaxonomy();
+  }
+}
+
+export async function getPublishedTrips(): Promise<TripDTO[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("trips", "taxonomy");
+
+  try {
+    const rows = await prisma.trip.findMany({
+      where: { isPublished: true },
+      orderBy: [{ isFeatured: "desc" }, { featuredOrder: "asc" }, { name: "asc" }],
+      include: {
+        itinerary: { orderBy: { dayOrder: "asc" } },
+        departures: {
+          where: { status: { not: "CANCELLED" } },
+          orderBy: { startDate: "asc" },
+        },
+        faqs: { orderBy: { sortOrder: "asc" } },
+        reviews: {
+          where: { isPublished: true },
+          orderBy: { createdAt: "desc" },
+        },
+      },
+    });
+
+    if (rows.length === 0) return getFallbackTrips();
+    return rows.map(serializeTrip);
+  } catch {
+    return getFallbackTrips();
+  }
+}
+
+export async function getCountryBySlug(slug: string) {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("taxonomy", `country-${slug}`);
+
+  try {
+    const row = await prisma.destinationCountry.findFirst({
+      where: { slug, isActive: true },
+    });
+    if (row) return row;
+  } catch {
+    // fallback below
+  }
+  return getFallbackTaxonomy().countries.find((c) => c.slug === slug) ?? null;
+}
+
+export async function getRegionBySlug(slug: string) {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("taxonomy", `region-${slug}`);
+
+  try {
+    const row = await prisma.destinationRegion.findFirst({
+      where: { slug, isActive: true },
+      include: {
+        country: {
+          select: { slug: true, name: true },
+        },
+      },
+    });
+    if (row) return row;
+  } catch {
+    // fallback below
+  }
+  const fb = getFallbackTaxonomy().regions.find((r) => r.slug === slug);
+  if (!fb) return null;
+  return {
+    ...fb,
+    seoContent: fb.seoContent ?? "",
+    metaTitle: fb.metaTitle ?? null,
+    metaDescription: fb.metaDescription ?? null,
+    focusKeyword: fb.focusKeyword ?? null,
+    country: { slug: fb.countrySlug, name: "Nepal" },
+  };
+}
+
+export async function getCategoryBySlug(slug: string) {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("taxonomy", `category-${slug}`);
+
+  try {
+    const row = await prisma.tripCategory.findFirst({
+      where: { slug, isActive: true },
+    });
+    if (row) return row;
+  } catch {
+    // fallback below
+  }
+  return getFallbackTaxonomy().categories.find((c) => c.slug === slug) ?? null;
+}
+
+export async function getPublishedTripsByFilter(filter: {
+  country?: string;
+  region?: string;
+  category?: string;
+}): Promise<TripDTO[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("trips", "taxonomy");
+
+  try {
+    const rows = await prisma.trip.findMany({
+      where: {
+        isPublished: true,
+        ...(filter.country ? { country: filter.country } : {}),
+        ...(filter.region ? { region: filter.region } : {}),
+        ...(filter.category ? { categories: { has: filter.category } } : {}),
+      },
+      orderBy: [{ isFeatured: "desc" }, { featuredOrder: "asc" }, { name: "asc" }],
+      include: {
+        itinerary: { orderBy: { dayOrder: "asc" } },
+        departures: {
+          where: { status: { not: "CANCELLED" } },
+          orderBy: { startDate: "asc" },
+        },
+        faqs: { orderBy: { sortOrder: "asc" } },
+        reviews: {
+          where: { isPublished: true },
+          orderBy: { createdAt: "desc" },
+        },
+      },
+    });
+    if (rows.length > 0) return rows.map(serializeTrip);
+  } catch {
+    // fallback below
+  }
+  return getFallbackTrips().filter((t) => {
+    if (filter.country && t.country !== filter.country) return false;
+    if (filter.region && t.region !== filter.region) return false;
+    if (filter.category && !t.categories.includes(filter.category)) return false;
+    return true;
+  });
+}
+
+export async function getNavTrips(): Promise<NavTripDTO[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("trips", "taxonomy");
+
+  return prisma.trip.findMany({
+    where: { isPublished: true },
+    orderBy: [{ isFeatured: "desc" }, { featuredOrder: "asc" }, { name: "asc" }],
+    select: {
+      slug: true,
+      name: true,
+      country: true,
+      categories: true,
+      region: true,
+      area: true,
+      image: true,
+      days: true,
+      maxAltitude: true,
+      price: true,
+      priceUsd: true,
+    },
+  });
+}
+
+export async function getFeaturedTrips(): Promise<TripDTO[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("trips");
+
+  const rows = await prisma.trip.findMany({
+    where: { isPublished: true, isFeatured: true },
+    orderBy: [{ featuredOrder: "asc" }, { name: "asc" }],
+    include: {
+      itinerary: { orderBy: { dayOrder: "asc" } },
+      departures: {
+        where: { status: { not: "CANCELLED" } },
+        orderBy: { startDate: "asc" },
+      },
+      faqs: { orderBy: { sortOrder: "asc" } },
+      reviews: {
+        where: { isPublished: true },
+        orderBy: { createdAt: "desc" },
+      },
+    },
+  });
+
+  return rows.map(serializeTrip);
+}
+
+export async function getAllTripSlugs(): Promise<string[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("trips");
+
+  const rows = await prisma.trip.findMany({
+    where: { isPublished: true },
+    select: { slug: true },
+    orderBy: { slug: "asc" },
+  });
+
+  return rows.map((r) => r.slug);
+}
+
+export async function getTripBySlug(slug: string): Promise<TripDTO | null> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("trips", `trip-${slug}`);
+
+  try {
+    const row = await queryTripFullBySlug(slug);
+    if (row) return serializeTrip(row);
+  } catch {
+    // fallback below
+  }
+  return getFallbackTrips().find((t) => t.slug === slug) ?? null;
+}
+
+export async function getRelatedTrips(
+  slug: string,
+  region: string | null | undefined,
+  categories: string[],
+  limit = 3
+): Promise<TripDTO[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("trips");
+
+  const includeRelations = {
+    itinerary: { orderBy: { dayOrder: "asc" as const } },
+    departures: {
+      where: { status: { not: "CANCELLED" as const } },
+      orderBy: { startDate: "asc" as const },
+    },
+    faqs: { orderBy: { sortOrder: "asc" as const } },
+    reviews: {
+      where: { isPublished: true },
+      orderBy: { createdAt: "desc" as const },
+    },
+  };
+
+  const regionRows = region
+    ? await prisma.trip.findMany({
+        where: {
+          isPublished: true,
+          slug: { not: slug },
+          region,
+        },
+        take: limit,
+        orderBy: [{ isFeatured: "desc" }, { featuredOrder: "asc" }],
+        include: includeRelations,
+      })
+    : [];
+
+  if (regionRows.length >= limit || categories.length === 0) {
+    return regionRows.map(serializeTrip);
+  }
+
+  const excludedSlugs = [slug, ...regionRows.map((r) => r.slug)];
+  const remaining = limit - regionRows.length;
+
+  const categoryRows = await prisma.trip.findMany({
+    where: {
+      isPublished: true,
+      slug: { notIn: excludedSlugs },
+      categories: { hasSome: categories },
+    },
+    take: remaining,
+    orderBy: [{ isFeatured: "desc" }, { featuredOrder: "asc" }],
+    include: includeRelations,
+  });
+
+  return [...regionRows, ...categoryRows].map(serializeTrip);
+}
+
+export async function getPublishedTrekRoutes(): Promise<TrekRouteDTO[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("treks");
+
+  const rows = await prisma.trekRoute.findMany({
+    where: { isPublished: true },
+    orderBy: [{ sortOrder: "asc" }, { highestPoint: "desc" }],
+  });
+
+  return rows.map((r) => ({
+    id: r.code,
+    code: r.code,
+    slug: r.slug,
+    name: r.name,
+    range: r.range,
+    region: r.region,
+    district: r.district,
+    difficulty: r.difficulty,
+    duration: r.duration,
+    startPoint: r.startPoint,
+    highestPoint: r.highestPoint,
+    highestPointName: r.highestPointName,
+    priceFrom: r.priceFrom,
+    season: r.season,
+    seasonLabel: r.seasonLabel,
+    statusBadge: r.statusBadge,
+    statusColor: r.statusColor,
+    description: r.description,
+    image: r.image,
+    elevationPoints: {
+      start: r.elevationStart,
+      mid: r.elevationMid,
+      peak: r.elevationPeak,
+      svgPath: r.svgPath,
+      peakCoords: { x: r.peakX, y: r.peakY },
+    },
+    linkedTripSlug: r.linkedTripSlug,
+    metaTitle: r.metaTitle,
+    metaDescription: r.metaDescription,
+    updatedAt: r.updatedAt.toISOString(),
+  }));
+}
+
+export async function getTrekRouteBySlug(
+  slug: string
+): Promise<TrekRouteDTO | null> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("treks", `trek-${slug}`);
+
+  const r = await prisma.trekRoute.findFirst({
+    where: { slug, isPublished: true },
+  });
+
+  if (!r) return null;
+
+  return {
+    id: r.code,
+    code: r.code,
+    slug: r.slug,
+    name: r.name,
+    range: r.range,
+    region: r.region,
+    district: r.district,
+    difficulty: r.difficulty,
+    duration: r.duration,
+    startPoint: r.startPoint,
+    highestPoint: r.highestPoint,
+    highestPointName: r.highestPointName,
+    priceFrom: r.priceFrom,
+    season: r.season,
+    seasonLabel: r.seasonLabel,
+    statusBadge: r.statusBadge,
+    statusColor: r.statusColor,
+    description: r.description,
+    image: r.image,
+    elevationPoints: {
+      start: r.elevationStart,
+      mid: r.elevationMid,
+      peak: r.elevationPeak,
+      svgPath: r.svgPath,
+      peakCoords: { x: r.peakX, y: r.peakY },
+    },
+    linkedTripSlug: r.linkedTripSlug,
+    metaTitle: r.metaTitle,
+    metaDescription: r.metaDescription,
+    updatedAt: r.updatedAt.toISOString(),
+  };
+}
+
+export async function getExpeditionObjectives(): Promise<
+  ExpeditionObjectiveDTO[]
+> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("expeditions");
+
+  const rows = await prisma.expeditionObjective.findMany({
+    where: { isPublished: true },
+    orderBy: [{ sortOrder: "asc" }, { elevation: "desc" }],
+  });
+
+  return rows.map((o) => ({
+    id: o.slug,
+    slug: o.slug,
+    name: o.name,
+    region: o.region,
+    permit: o.permit,
+    band: o.band,
+    bandType: o.bandType,
+    elevation: o.elevation,
+    elevationFt: o.elevationFt,
+    season: o.season,
+    seasonSub: o.seasonSub,
+    route: o.route,
+    specs: o.specs,
+    guideRatio: o.guideRatio,
+    guideSpecs: o.guideSpecs,
+    image: o.image,
+    icon: o.icon,
+  }));
+}
+
+export async function getPublishedJournalPosts(): Promise<JournalPostDTO[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("journal");
+
+  try {
+    const rows = await prisma.journalPost.findMany({
+      where: { isPublished: true },
+      orderBy: [{ sortOrder: "asc" }, { isFeatured: "desc" }, { publishedAt: "desc" }],
+    });
+
+    if (rows.length === 0) return getFallbackJournalPosts();
+
+    return rows.map((p) => ({
+      id: p.id,
+      slug: p.slug,
+      dispatchNo: p.dispatchNo,
+      title: p.title,
+      subtitle: p.subtitle,
+      excerpt: p.excerpt,
+      description: p.excerpt,
+      content: p.content,
+      image: p.image,
+      authorName: p.authorName,
+      authorRole: p.authorRole,
+      category: p.category,
+      tags: p.tags,
+      badge: p.badge,
+      badgeType: p.badgeType,
+      rating: p.rating,
+      ratingCount: p.ratingCount,
+      duration: p.duration,
+      metricLabel: p.metricLabel,
+      metricValue: p.metricValue,
+      tariff: p.tariff,
+      logisticsBadge: p.logisticsBadge,
+      telemetryWarning: p.telemetryWarning,
+      telemetryIcon: p.telemetryIcon,
+      telemetryColor: p.telemetryColor,
+      mirrored: p.mirrored,
+      readingTimeMin: p.readingTimeMin,
+      isFeatured: p.isFeatured,
+      sortOrder: p.sortOrder,
+      publishedAt: p.publishedAt.toISOString(),
+      updatedAt: p.updatedAt.toISOString(),
+      focusKeyword: p.focusKeyword,
+      metaTitle: p.metaTitle,
+      metaDescription: p.metaDescription,
+      metaKeywords: p.metaKeywords,
+      ogImage: p.ogImage,
+      canonicalUrl: p.canonicalUrl,
+    }));
+  } catch {
+    return getFallbackJournalPosts();
+  }
+}
+
+export async function getJournalPostBySlug(
+  slug: string
+): Promise<JournalPostDTO | null> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("journal", `journal-${slug}`);
+
+  try {
+    const p = await prisma.journalPost.findFirst({
+      where: { slug, isPublished: true },
+    });
+
+    if (p) {
+      return {
+        id: p.id,
+        slug: p.slug,
+        dispatchNo: p.dispatchNo,
+        title: p.title,
+        subtitle: p.subtitle,
+        excerpt: p.excerpt,
+        description: p.excerpt,
+        content: p.content,
+        image: p.image,
+        authorName: p.authorName,
+        authorRole: p.authorRole,
+        category: p.category,
+        tags: p.tags,
+        badge: p.badge,
+        badgeType: p.badgeType,
+        rating: p.rating,
+        ratingCount: p.ratingCount,
+        duration: p.duration,
+        metricLabel: p.metricLabel,
+        metricValue: p.metricValue,
+        tariff: p.tariff,
+        logisticsBadge: p.logisticsBadge,
+        telemetryWarning: p.telemetryWarning,
+        telemetryIcon: p.telemetryIcon,
+        telemetryColor: p.telemetryColor,
+        mirrored: p.mirrored,
+        readingTimeMin: p.readingTimeMin,
+        isFeatured: p.isFeatured,
+        sortOrder: p.sortOrder,
+        publishedAt: p.publishedAt.toISOString(),
+        updatedAt: p.updatedAt.toISOString(),
+        focusKeyword: p.focusKeyword,
+        metaTitle: p.metaTitle,
+        metaDescription: p.metaDescription,
+        metaKeywords: p.metaKeywords,
+        ogImage: p.ogImage,
+        canonicalUrl: p.canonicalUrl,
+      };
+    }
+  } catch {
+    // fallback below
+  }
+  return getFallbackJournalPosts().find((p) => p.slug === slug) ?? null;
+}
+
+export async function getArchiveEntries(): Promise<ArchiveEntryDTO[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("archive");
+
+  const rows = await prisma.archiveEntry.findMany({
+    where: { isPublished: true },
+    orderBy: { year: "asc" },
+  });
+
+  return rows.map((e) => ({
+    id: e.slug,
+    slug: e.slug,
+    year: e.year,
+    decade: e.decade,
+    name: e.name,
+    region: e.region,
+    subRegion: e.subRegion,
+    passDetail: e.passDetail,
+    status: e.status,
+    altitude: e.altitude,
+    altitudeFt: e.altitudeFt,
+    icon: e.icon,
+    summary: e.summary,
+  }));
+}
+
+export async function getHomeReviews(limit = 12): Promise<TripReviewDTO[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("reviews", "trips");
+
+  const rows = await prisma.tripReview.findMany({
+    where: { isPublished: true, showOnHome: true },
+    include: {
+      trip: {
+        select: { id: true, name: true, slug: true },
+      },
+    },
+    orderBy: [{ tripDate: "desc" }, { createdAt: "desc" }],
+    take: limit,
+  });
+
+  return rows.map((r) => ({
+    id: r.id,
+    tripId: r.tripId ?? null,
+    tripName: r.trip?.name ?? r.tripName ?? null,
+    tripSlug: r.trip?.slug ?? null,
+    authorName: r.authorName,
+    authorCountry: r.authorCountry,
+    avatarUrl: r.avatarUrl ?? null,
+    rating: r.rating,
+    title: r.title,
+    comment: r.comment,
+    source: normalizeReviewSource(r.source),
+    tripDate: r.tripDate ? r.tripDate.toISOString() : null,
+    verified: r.verified ?? true,
+    isPublished: r.isPublished ?? true,
+    showOnHome: r.showOnHome ?? true,
+  }));
+}
+
+export async function getComparableTrips(): Promise<ComparableTripDTO[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("trips");
+
+  const rows = await prisma.trip.findMany({
+    where: { isPublished: true },
+    orderBy: [{ isFeatured: "desc" }, { featuredOrder: "asc" }, { name: "asc" }],
+    select: {
+      slug: true,
+      name: true,
+      area: true,
+      region: true,
+      country: true,
+      image: true,
+      days: true,
+      maxAltitude: true,
+      difficulty: true,
+      price: true,
+      priceUsd: true,
+      groupMax: true,
+      seasonMonths: true,
+      startPoint: true,
+      endPoint: true,
+      accommodationSummary: true,
+      mealsSummary: true,
+      highlights: true,
+      badge: true,
+    },
+  });
+
+  return rows.map((t) => ({
+    slug: t.slug,
+    name: t.name,
+    area: t.area,
+    region: t.region,
+    country: t.country,
+    image: t.image,
+    days: t.days,
+    maxAltitude: t.maxAltitude,
+    difficulty: t.difficulty,
+    price: t.price,
+    priceUsd: t.priceUsd,
+    groupMax: t.groupMax,
+    seasonMonths: t.seasonMonths,
+    start: t.startPoint,
+    end: t.endPoint,
+    accommodationSummary: t.accommodationSummary,
+    mealsSummary: t.mealsSummary,
+    highlights: t.highlights.slice(0, 4),
+    badge: t.badge,
+  }));
+}
+
+export async function getPublishedLegalDocuments(): Promise<LegalDocumentDTO[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("legal-documents");
+
+  const rows = await prisma.legalDocument.findMany({
+    where: { isPublished: true },
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+  });
+
+  return rows.map((d) => ({
+    id: d.id,
+    title: d.title,
+    imageUrl: d.imageUrl,
+    authority: d.authority,
+    regNumber: d.regNumber,
+    description: d.description,
+    sortOrder: d.sortOrder,
+    isPublished: d.isPublished,
+    createdAt: d.createdAt.toISOString(),
+    updatedAt: d.updatedAt.toISOString(),
+  }));
+}
+
+export async function getPublishedTeamMembers(): Promise<TeamMemberDTO[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("team-members");
+
+  const rows = await prisma.teamMember.findMany({
+    where: { isPublished: true },
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+  });
+
+  return rows.map((m) => ({
+    id: m.id,
+    name: m.name,
+    role: m.role,
+    experience: m.experience,
+    quote: m.quote,
+    imageUrl: m.imageUrl,
+    sortOrder: m.sortOrder,
+    isPublished: m.isPublished,
+    createdAt: m.createdAt.toISOString(),
+    updatedAt: m.updatedAt.toISOString(),
+  }));
+}
+
+export async function getPublishedGalleryItems(): Promise<GalleryItemDTO[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("gallery");
+
+  const rows = await prisma.galleryItem.findMany({
+    where: { isPublished: true },
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
+  });
+
+  return rows.map((g) => ({
+    id: g.id,
+    title: g.title,
+    imageUrl: g.imageUrl,
+    category: g.category,
+    location: g.location,
+    caption: g.caption,
+    sortOrder: g.sortOrder,
+    isPublished: g.isPublished,
+    createdAt: g.createdAt.toISOString(),
+    updatedAt: g.updatedAt.toISOString(),
+  }));
+}

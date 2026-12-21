@@ -1,0 +1,102 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #0f766e;
+  --color-primary-light: #0d9488;
+  --color-primary-dark: #115e59;
+  --color-accent: #0f766e;
+  --color-accent-hover: #115e59;
+  --color-accent-soft: #2dd4bf;
+  --color-surface: #ffffff;
+  --color-surface-container: #f4f7f9;
+  --color-surface-variant: #eaf2f4;
+  --color-on-surface: #0f1c2e;
+  --color-on-surface-variant: #475569;
+  --color-outline: #64748b;
+  --color-outline-variant: #e2e8f0;
+  --color-ink: #0f1c2e;
+
+  --font-heading: "Playfair Display", "Cormorant Garamond", Georgia, serif;
+  --font-serif: "Cormorant Garamond", "Playfair Display", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.no-scrollbar::-webkit-scrollbar,
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar,
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Region & Blog Editorial Prose (Go Nepal Alpine Teal Theme) */
+.region-seo-prose {
+  color: #334155;
+  font-size: 0.98rem;
+  line-height: 1.8;
+}
+
+.region-seo-prose > * + * {
+  margin-top: 1rem;
+}
+
+.region-seo-prose h1,
+.region-seo-prose h2,
+.region-seo-prose h3,
+.region-seo-prose h4 {
+  color: #0f1c2e;
+  font-family: "Playfair Display", "Cormorant Garamond", Georgia, serif;
+  line-height: 1.22;
+}
+
+.region-seo-prose h2 {
+  margin-top: 2rem;
+  margin-bottom: 0.75rem;
+  font-size: 1.65rem;
+  font-weight: 700;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.region-seo-prose h3 {
+  margin-top: 1.5rem;
+  margin-bottom: 0.5rem;
+  font-size: 1.28rem;
+  font-weight: 600;
+  color: #0f766e;
+}
+
+.region-seo-prose a {
+  color: #0f766e;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.region-seo-prose a:hover {
+  color: #115e59;
+}
+
+.region-seo-prose blockquote {
+  margin: 1.25rem 0;
+  border-left: 4px solid #0f766e;
+  background-color: #f4f7f9;
+  padding: 0.9rem 1.2rem;
+  border-radius: 0 0.75rem 0.75rem 0;
+  color: #0f1c2e;
+  font-style: italic;
+}
+
+.region-seo-prose ul {
+  list-style-type: disc;
+  padding-left: 1.5rem;
+}
+
+.region-seo-prose ol {
+  list-style-type: decimal;
+  padding-left: 1.5rem;
+}

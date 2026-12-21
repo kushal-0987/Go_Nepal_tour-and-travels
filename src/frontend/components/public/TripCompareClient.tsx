@@ -1,0 +1,827 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import type { ComparableTripDTO } from "@/backend/lib/types";
+
+function resolveDisplayUsd(trip: { priceUsd?: number | null; price: number }): number {
+  if (trip.priceUsd && trip.priceUsd > 0) return trip.priceUsd;
+  if (trip.price <= 15000) return trip.price;
+  return Math.round(trip.price / 135);
+}
+
+const MONTH_NAMES = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+function formatSeasons(months: number[]): string {
+  if (!months || months.length === 0) return "Year-round";
+  if (months.length >= 10) return "Year-round";
+  return months
+    .slice()
+    .sort((a, b) => a - b)
+    .map((m) => MONTH_NAMES[m - 1] ?? "")
+    .filter(Boolean)
+    .join(", ");
+}
+
+function difficultyLevel(diff: string): number {
+  const d = diff.toLowerCase();
+  if (d.includes("easy")) return 1;
+  if (d.includes("moderate")) return 2;
+  if (d.includes("challenging")) return 3;
+  return 4;
+}
+
+const POPULAR_MATCHUPS: {
+  title: string;
+  subtitle: string;
+  slugs: string[];
+}[] = [
+  {
+    title: "Everest Base Camp vs. Annapurna Base Camp",
+    subtitle: "Khumbu 5,545m flagship vs. Annapurna 4,130m amphitheater",
+    slugs: ["everest-base-camp-trek", "annapurna-base-camp-trek"],
+  },
+  {
+    title: "Everest Base Camp vs. Manaslu Circuit",
+    subtitle: "Classic teahouse trail vs. remote Larkya La frontier",
+    slugs: ["everest-base-camp-trek", "manaslu-circuit-trek"],
+  },
+  {
+    title: "Annapurna Base Camp vs. Langtang Valley",
+    subtitle: "Moderate sanctuary walk vs. close-to-Kathmandu valley",
+    slugs: ["annapurna-base-camp-trek", "langtang-valley-trek"],
+  },
+  {
+    title: "Island Peak vs. Mera Peak",
+    subtitle: "Technical 6,189m ice wall vs. highest 6,476m trekking peak",
+    slugs: ["island-peak-climbing", "mera-peak-climbing"],
+  },
+];
+
+export default function TripCompareClient({
+  trips,
+  initialSlugs,
+}: {
+  trips: ComparableTripDTO[];
+  initialSlugs: string[];
+}) {
+  const [selectedSlugs, setSelectedSlugs] = useState<string[]>(() => {
+    const valid = initialSlugs.filter((s) =>
+      trips.some((t) => t.slug === s)
+    );
+    if (valid.length > 0) return valid.slice(0, 4);
+    const fallback = [
+      "everest-base-camp-trek",
+      "annapurna-base-camp-trek",
+    ].filter((s) => trips.some((t) => t.slug === s));
+    return fallback.length > 0
+      ? fallback
+      : trips.slice(0, 2).map((t) => t.slug);
+  });
+
+  const [regionFilter, setRegionFilter] = useState<string>("all");
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [onlyDifferences, setOnlyDifferences] = useState<boolean>(false);
+
+  const selectedTrips = useMemo(
+    () =>
+      selectedSlugs
+        .map((s) => trips.find((t) => t.slug === s))
+        .filter((t): t is ComparableTripDTO => Boolean(t)),
+    [selectedSlugs, trips]
+  );
+
+  // Compute smart customer badges across selected trips
+  const smartBadges = useMemo(() => {
+    if (selectedTrips.length < 2) {
+      return {
+        bestValueSlug: "",
+        highestSlug: "",
+        shortestSlug: "",
+      };
+    }
+    const withUsd = selectedTrips.map((t) => ({
+      slug: t.slug,
+      usdPerDay: resolveDisplayUsd(t) / Math.max(1, t.days),
+      alt: t.maxAltitude,
+      days: t.days,
+    }));
+    const bestValue = [...withUsd].sort((a, b) => a.usdPerDay - b.usdPerDay)[0];
+    const highest = [...withUsd].sort((a, b) => b.alt - a.alt)[0];
+    const shortest = [...withUsd].sort((a, b) => a.days - b.days)[0];
+    return {
+      bestValueSlug: bestValue?.slug ?? "",
+      highestSlug: highest?.slug ?? "",
+      shortestSlug: shortest?.slug ?? "",
+    };
+  }, [selectedTrips]);
+
+  const maxSelectedAlt = Math.max(
+    1,
+    ...selectedTrips.map((t) => t.maxAltitude)
+  );
+  const maxSelectedDays = Math.max(1, ...selectedTrips.map((t) => t.days));
+
+  const filteredCatalog = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return trips.filter((t) => {
+      const regOk =
+        regionFilter === "all"
+          ? true
+          : regionFilter === "other"
+          ? !["everest", "annapurna", "langtang", "restricted"].includes(
+              (t.region || "").toLowerCase()
+            )
+          : (t.region || "").toLowerCase() === regionFilter;
+      if (!regOk) return false;
+      if (!q) return true;
+      return (
+        t.name.toLowerCase().includes(q) ||
+        t.area.toLowerCase().includes(q) ||
+        t.difficulty.toLowerCase().includes(q)
+      );
+    });
+  }, [trips, regionFilter, searchQuery]);
+
+  function toggleTrip(slug: string) {
+    setSelectedSlugs((prev) => {
+      if (prev.includes(slug)) {
+        return prev.filter((s) => s !== slug);
+      }
+      if (prev.length >= 4) {
+        return [...prev.slice(1), slug];
+      }
+      return [...prev, slug];
+    });
+  }
+
+  function applyMatchup(slugs: string[]) {
+    const valid = slugs.filter((s) => trips.some((t) => t.slug === s));
+    if (valid.length > 0) {
+      setSelectedSlugs(valid.slice(0, 4));
+      window.scrollTo({ top: 180, behavior: "smooth" });
+    }
+  }
+
+  // Row visibility helper for "Show Only Differences"
+  const seasonsAllSame =
+    selectedTrips.length > 1 &&
+    new Set(selectedTrips.map((t) => formatSeasons(t.seasonMonths))).size === 1;
+  const difficultyAllSame =
+    selectedTrips.length > 1 &&
+    new Set(selectedTrips.map((t) => t.difficulty)).size === 1;
+  const groupAllSame =
+    selectedTrips.length > 1 &&
+    new Set(selectedTrips.map((t) => t.groupMax)).size === 1;
+
+  return (
+    <div className="bg-[#f4f7f9] pb-16">
+      {/* Hero Header */}
+      <section className="bg-[#0f1c2e] text-white py-12 border-b border-slate-800">
+        <div className="mx-auto max-w-[1320px] px-6 flex flex-wrap items-end justify-between gap-6">
+          <div className="space-y-2.5 max-w-2xl">
+            <span className="inline-flex items-center gap-2 rounded-full bg-[#0f766e]/25 border border-[#5eead4]/30 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-[#5eead4]">
+              Side-by-Side Trip Comparator
+            </span>
+            <h1 className="font-serif text-3xl sm:text-5xl font-bold leading-tight">
+              Compare Nepal Treks &amp; Expeditions
+            </h1>
+            <p className="text-sm text-slate-300">
+              Compare up to 4 routes side-by-side across tariff, daily cost,
+              acclimatization pace, max elevation, seasons, and lodge comfort.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="inline-flex items-center gap-2.5 rounded-full bg-white/10 border border-white/15 px-4 py-2 text-xs font-semibold text-white cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={onlyDifferences}
+                onChange={(e) => setOnlyDifferences(e.target.checked)}
+                className="accent-[#2dd4bf] h-4 w-4 rounded"
+              />
+              Highlight differences only
+            </label>
+            {selectedSlugs.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setSelectedSlugs([])}
+                className="rounded-full border border-white/25 px-4 py-2 text-xs font-bold text-slate-200 hover:bg-white/10 transition-colors"
+              >
+                Clear ({selectedSlugs.length}/4)
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Popular Matchups */}
+      <section className="mx-auto max-w-[1320px] px-6 pt-12">
+        <div className="text-center max-w-xl mx-auto mb-7 space-y-2">
+          <span className="inline-block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0f766e]">
+            Head-to-Head Selections
+          </span>
+          <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[#0f1c2e] leading-tight">
+            Quick Popular Matchups
+          </h2>
+          <p className="text-sm text-slate-600">
+            Load a curated head-to-head comparison in one click.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-slate-200/80 rounded-2xl bg-white shadow-sm overflow-hidden">
+          {POPULAR_MATCHUPS.map((m) => {
+            const leftTrip = trips.find((t) => t.slug === m.slugs[0]);
+            const rightTrip = trips.find((t) => t.slug === m.slugs[1]);
+            const isActive =
+              selectedSlugs.length === m.slugs.length &&
+              m.slugs.every((s) => selectedSlugs.includes(s));
+
+            return (
+              <button
+                key={m.title}
+                type="button"
+                onClick={() => applyMatchup(m.slugs)}
+                className={`group flex flex-col text-left p-5 transition-colors cursor-pointer ${
+                  isActive
+                    ? "bg-[#eef7f6]"
+                    : "bg-white hover:bg-[#f7fbfa]"
+                }`}
+              >
+                {/* Split Side-by-Side Thumbnails with VS */}
+                <div className="relative grid grid-cols-2 gap-1 h-[96px] w-full overflow-hidden rounded-xl mb-4 bg-slate-100">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={leftTrip?.image || "/assets/everest_ebc.jpg"}
+                    alt={leftTrip?.name || "Trip 1"}
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    loading="lazy"
+                  />
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={rightTrip?.image || "/assets/annapurna_abc.jpg"}
+                    alt={rightTrip?.name || "Trip 2"}
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    loading="lazy"
+                  />
+                  <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full bg-[#0f1c2e] text-[10px] font-black tracking-wide text-[#5eead4] shadow-md ring-2 ring-white">
+                    VS
+                  </span>
+                </div>
+
+                <strong className="block text-[15px] font-bold text-[#0f1c2e] leading-snug group-hover:text-[#0f766e] transition-colors">
+                  {m.title}
+                </strong>
+                <span className="block text-xs text-slate-500 mt-1.5 leading-relaxed flex-1">
+                  {m.subtitle}
+                </span>
+
+                <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold">
+                  <span className={isActive ? "text-[#0f766e]" : "text-slate-400"}>
+                    {isActive ? "Active Matchup" : "View Side-by-Side"}
+                  </span>
+                  <span className="text-[#0f766e] group-hover:translate-x-1 transition-transform">
+                    &rarr;
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="text-center mt-5">
+          <Link
+            href="/destinations"
+            className="text-xs font-bold text-[#0f766e] hover:underline"
+          >
+            Browse Full Expedition Catalog &rarr;
+          </Link>
+        </div>
+      </section>
+
+      {/* Side-by-Side Matrix */}
+      <section className="mx-auto max-w-[1320px] px-6 pt-8">
+        <div className="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-x-auto">
+          <table className="w-full min-w-[780px] border-collapse text-left">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50/70">
+                <th className="w-[210px] p-5 align-top">
+                  <span className="block text-[10px] font-extrabold uppercase tracking-widest text-[#0f766e]">
+                    Expedition Specs
+                  </span>
+                  <strong className="block text-base font-bold text-[#0f1c2e] mt-1">
+                    {selectedTrips.length} of 4 Selected
+                  </strong>
+                  <p className="text-xs font-normal text-slate-500 mt-1.5 leading-relaxed">
+                    Select any route below to add or swap columns.
+                  </p>
+                </th>
+
+                {selectedTrips.map((trip) => {
+                  const usd = resolveDisplayUsd(trip);
+                  const perDay = Math.round(usd / Math.max(1, trip.days));
+                  return (
+                    <th
+                      key={trip.slug}
+                      className="p-4 align-top border-l border-slate-200/80 min-w-[210px]"
+                    >
+                      <div className="relative rounded-xl overflow-hidden h-32 bg-slate-900 mb-3">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={trip.image || "/assets/everest_ebc.jpg"}
+                          alt={trip.name}
+                          className="h-full w-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => toggleTrip(trip.slug)}
+                          aria-label={`Remove ${trip.name}`}
+                          className="absolute top-2 right-2 h-7 w-7 rounded-full bg-white/95 text-[#0f1c2e] font-bold text-xs grid place-items-center shadow hover:bg-rose-600 hover:text-white transition-colors"
+                        >
+                          ✕
+                        </button>
+                        {trip.badge && (
+                          <span className="absolute bottom-2 left-2 rounded-full bg-[#0f766e] px-2.5 py-0.5 text-[10px] font-bold text-white">
+                            {trip.badge}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap gap-1 mb-1.5">
+                        {smartBadges.bestValueSlug === trip.slug && (
+                          <span className="rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold">
+                            Best Value (${perDay}/day)
+                          </span>
+                        )}
+                        {smartBadges.highestSlug === trip.slug && (
+                          <span className="rounded-full bg-teal-50 text-[#0f766e] border border-teal-200 px-2 py-0.5 text-[10px] font-bold">
+                            Highest Peak
+                          </span>
+                        )}
+                        {smartBadges.shortestSlug === trip.slug && (
+                          <span className="rounded-full bg-sky-50 text-sky-700 border border-sky-200 px-2 py-0.5 text-[10px] font-bold">
+                            Shortest
+                          </span>
+                        )}
+                      </div>
+
+                      <Link
+                        href={`/destinations/${trip.slug}`}
+                        className="block text-sm font-extrabold text-[#0f1c2e] hover:text-[#0f766e] transition-colors leading-snug"
+                      >
+                        {trip.name}
+                      </Link>
+                      <span className="block text-[11px] font-medium text-slate-500 mt-0.5">
+                        {trip.area}
+                      </span>
+                    </th>
+                  );
+                })}
+
+                {Array.from({
+                  length: Math.max(0, 4 - selectedTrips.length),
+                }).map((_, idx) => (
+                  <th
+                    key={`empty-${idx}`}
+                    className="p-4 align-middle border-l border-slate-200/80 min-w-[180px]"
+                  >
+                    <a
+                      href="#compare-catalog"
+                      className="flex flex-col items-center justify-center h-48 rounded-xl border-2 border-dashed border-slate-200 text-center p-4 hover:border-[#0f766e] hover:bg-[#f2f8f7] transition-colors"
+                    >
+                      <span className="h-9 w-9 rounded-full bg-[#0f766e] text-white font-bold text-lg grid place-items-center mb-2">
+                        +
+                      </span>
+                      <strong className="text-xs font-bold text-[#0f1c2e]">
+                        Add Trip
+                      </strong>
+                      <span className="text-[11px] text-slate-500 mt-0.5">
+                        Pick from catalog below
+                      </span>
+                    </a>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+
+            {selectedTrips.length > 0 && (
+              <tbody className="divide-y divide-slate-200 text-xs">
+                {/* Tariff */}
+                <tr>
+                  <td className="p-4 font-bold text-slate-600 uppercase tracking-wider text-[11px]">
+                    Tariff (USD)
+                  </td>
+                  {selectedTrips.map((t) => {
+                    const usd = resolveDisplayUsd(t);
+                    const perDay = Math.round(usd / Math.max(1, t.days));
+                    return (
+                      <td
+                        key={t.slug}
+                        className="p-4 border-l border-slate-200/80"
+                      >
+                        <strong className="text-lg font-extrabold text-[#0f1c2e]">
+                          ${usd.toLocaleString("en-US")}
+                        </strong>
+                        <span className="text-slate-500 ml-1">per person</span>
+                        <div className="text-[11px] text-[#0f766e] font-semibold mt-0.5">
+                          ~${perDay} / day average
+                        </div>
+                      </td>
+                    );
+                  })}
+                  {Array.from({
+                    length: Math.max(0, 4 - selectedTrips.length),
+                  }).map((_, i) => (
+                    <td key={i} className="border-l border-slate-200/80" />
+                  ))}
+                </tr>
+
+                {/* Duration */}
+                <tr>
+                  <td className="p-4 font-bold text-slate-600 uppercase tracking-wider text-[11px]">
+                    Duration
+                  </td>
+                  {selectedTrips.map((t) => (
+                    <td
+                      key={t.slug}
+                      className="p-4 border-l border-slate-200/80"
+                    >
+                      <strong className="text-sm font-bold text-[#0f1c2e]">
+                        {t.days} {t.days === 1 ? "day" : "days"}
+                      </strong>
+                      <div className="mt-2 h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-[#0f766e]"
+                          style={{
+                            width: `${Math.round(
+                              (t.days / maxSelectedDays) * 100
+                            )}%`,
+                          }}
+                        />
+                      </div>
+                    </td>
+                  ))}
+                  {Array.from({
+                    length: Math.max(0, 4 - selectedTrips.length),
+                  }).map((_, i) => (
+                    <td key={i} className="border-l border-slate-200/80" />
+                  ))}
+                </tr>
+
+                {/* Max Altitude */}
+                <tr>
+                  <td className="p-4 font-bold text-slate-600 uppercase tracking-wider text-[11px]">
+                    Max Altitude
+                  </td>
+                  {selectedTrips.map((t) => (
+                    <td
+                      key={t.slug}
+                      className="p-4 border-l border-slate-200/80"
+                    >
+                      <strong className="text-sm font-bold text-[#0f1c2e]">
+                        {t.maxAltitude.toLocaleString("en-US")} m
+                      </strong>
+                      <div className="mt-2 h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-[#0f766e]"
+                          style={{
+                            width: `${Math.round(
+                              (t.maxAltitude / maxSelectedAlt) * 100
+                            )}%`,
+                          }}
+                        />
+                      </div>
+                    </td>
+                  ))}
+                  {Array.from({
+                    length: Math.max(0, 4 - selectedTrips.length),
+                  }).map((_, i) => (
+                    <td key={i} className="border-l border-slate-200/80" />
+                  ))}
+                </tr>
+
+                {/* Acclimatization Pace */}
+                <tr>
+                  <td className="p-4 font-bold text-slate-600 uppercase tracking-wider text-[11px]">
+                    Elevation Gain Pace
+                  </td>
+                  {selectedTrips.map((t) => {
+                    const gain = Math.max(0, t.maxAltitude - 1400);
+                    const pace = Math.round(gain / Math.max(1, t.days));
+                    return (
+                      <td
+                        key={t.slug}
+                        className="p-4 border-l border-slate-200/80"
+                      >
+                        <strong className="text-sm font-bold text-[#0f1c2e]">
+                          ~{pace} m / day
+                        </strong>
+                        <span className="block text-[11px] text-slate-500 mt-0.5">
+                          {pace <= 280
+                            ? "Gradual acclimatization"
+                            : pace <= 420
+                            ? "Steady alpine ascent"
+                            : "Rapid / High-altitude push"}
+                        </span>
+                      </td>
+                    );
+                  })}
+                  {Array.from({
+                    length: Math.max(0, 4 - selectedTrips.length),
+                  }).map((_, i) => (
+                    <td key={i} className="border-l border-slate-200/80" />
+                  ))}
+                </tr>
+
+                {/* Difficulty */}
+                {(!onlyDifferences || !difficultyAllSame) && (
+                  <tr>
+                    <td className="p-4 font-bold text-slate-600 uppercase tracking-wider text-[11px]">
+                      Difficulty
+                    </td>
+                    {selectedTrips.map((t) => {
+                      const lvl = difficultyLevel(t.difficulty);
+                      return (
+                        <td
+                          key={t.slug}
+                          className="p-4 border-l border-slate-200/80"
+                        >
+                          <span className="inline-block rounded-full bg-slate-100 px-2.5 py-0.5 font-bold text-[#0f1c2e]">
+                            {t.difficulty}
+                          </span>
+                          <div className="flex gap-1 mt-2">
+                            {[1, 2, 3, 4].map((bar) => (
+                              <span
+                                key={bar}
+                                className={`h-1.5 w-6 rounded-full ${
+                                  bar <= lvl ? "bg-[#0f766e]" : "bg-slate-200"
+                                }`}
+                              />
+                            ))}
+                          </div>
+                        </td>
+                      );
+                    })}
+                    {Array.from({
+                      length: Math.max(0, 4 - selectedTrips.length),
+                    }).map((_, i) => (
+                      <td key={i} className="border-l border-slate-200/80" />
+                    ))}
+                  </tr>
+                )}
+
+                {/* Route & Region */}
+                <tr>
+                  <td className="p-4 font-bold text-slate-600 uppercase tracking-wider text-[11px]">
+                    Start / End
+                  </td>
+                  {selectedTrips.map((t) => (
+                    <td
+                      key={t.slug}
+                      className="p-4 border-l border-slate-200/80 text-slate-700 font-semibold"
+                    >
+                      {t.start} → {t.end}
+                    </td>
+                  ))}
+                  {Array.from({
+                    length: Math.max(0, 4 - selectedTrips.length),
+                  }).map((_, i) => (
+                    <td key={i} className="border-l border-slate-200/80" />
+                  ))}
+                </tr>
+
+                {/* Best Seasons */}
+                {(!onlyDifferences || !seasonsAllSame) && (
+                  <tr>
+                    <td className="p-4 font-bold text-slate-600 uppercase tracking-wider text-[11px]">
+                      Best Seasons
+                    </td>
+                    {selectedTrips.map((t) => (
+                      <td
+                        key={t.slug}
+                        className="p-4 border-l border-slate-200/80 text-slate-700 font-semibold"
+                      >
+                        {formatSeasons(t.seasonMonths)}
+                      </td>
+                    ))}
+                    {Array.from({
+                      length: Math.max(0, 4 - selectedTrips.length),
+                    }).map((_, i) => (
+                      <td key={i} className="border-l border-slate-200/80" />
+                    ))}
+                  </tr>
+                )}
+
+                {/* Group Size */}
+                {(!onlyDifferences || !groupAllSame) && (
+                  <tr>
+                    <td className="p-4 font-bold text-slate-600 uppercase tracking-wider text-[11px]">
+                      Max Group Size
+                    </td>
+                    {selectedTrips.map((t) => (
+                      <td
+                        key={t.slug}
+                        className="p-4 border-l border-slate-200/80 text-slate-700 font-semibold"
+                      >
+                        Up to {t.groupMax} travelers
+                      </td>
+                    ))}
+                    {Array.from({
+                      length: Math.max(0, 4 - selectedTrips.length),
+                    }).map((_, i) => (
+                      <td key={i} className="border-l border-slate-200/80" />
+                    ))}
+                  </tr>
+                )}
+
+                {/* Accommodation */}
+                <tr>
+                  <td className="p-4 font-bold text-slate-600 uppercase tracking-wider text-[11px]">
+                    Accommodation
+                  </td>
+                  {selectedTrips.map((t) => (
+                    <td
+                      key={t.slug}
+                      className="p-4 border-l border-slate-200/80 text-slate-600 leading-relaxed"
+                    >
+                      {t.accommodationSummary ||
+                        "Handpicked Kathmandu hotel & mountain teahouses/lodges."}
+                    </td>
+                  ))}
+                  {Array.from({
+                    length: Math.max(0, 4 - selectedTrips.length),
+                  }).map((_, i) => (
+                    <td key={i} className="border-l border-slate-200/80" />
+                  ))}
+                </tr>
+
+                {/* Highlights */}
+                <tr>
+                  <td className="p-4 font-bold text-slate-600 uppercase tracking-wider text-[11px] align-top">
+                    Key Highlights
+                  </td>
+                  {selectedTrips.map((t) => (
+                    <td
+                      key={t.slug}
+                      className="p-4 border-l border-slate-200/80 align-top"
+                    >
+                      <ul className="space-y-1.5 text-slate-600">
+                        {t.highlights.slice(0, 3).map((h) => (
+                          <li key={h} className="flex items-start gap-1.5">
+                            <span className="text-[#0f766e] font-bold">•</span>
+                            <span>{h}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </td>
+                  ))}
+                  {Array.from({
+                    length: Math.max(0, 4 - selectedTrips.length),
+                  }).map((_, i) => (
+                    <td key={i} className="border-l border-slate-200/80" />
+                  ))}
+                </tr>
+
+                {/* Action */}
+                <tr className="bg-slate-50/50">
+                  <td className="p-4 font-bold text-slate-600 uppercase tracking-wider text-[11px]">
+                    Next Step
+                  </td>
+                  {selectedTrips.map((t) => (
+                    <td
+                      key={t.slug}
+                      className="p-4 border-l border-slate-200/80"
+                    >
+                      <Link
+                        href={`/destinations/${t.slug}`}
+                        className="inline-flex items-center justify-center rounded-full bg-[#0f766e] hover:bg-[#115e59] px-4 py-2 text-xs font-bold text-white transition-colors"
+                      >
+                        View Itinerary &amp; Book →
+                      </Link>
+                    </td>
+                  ))}
+                  {Array.from({
+                    length: Math.max(0, 4 - selectedTrips.length),
+                  }).map((_, i) => (
+                    <td key={i} className="border-l border-slate-200/80" />
+                  ))}
+                </tr>
+              </tbody>
+            )}
+          </table>
+        </div>
+      </section>
+
+      {/* Catalog Picker */}
+      <section
+        id="compare-catalog"
+        className="mx-auto max-w-[1320px] px-6 pt-10"
+      >
+        <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
+            <div>
+              <h2 className="text-xl font-bold text-[#0f1c2e]">
+                Add Expeditions to Compare
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Pick up to 4 routes ({selectedSlugs.length}/4 currently
+                selected)
+              </p>
+            </div>
+
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search treks by name, region, or difficulty..."
+              className="w-full sm:w-72 rounded-full border border-slate-200 px-4 py-2 text-xs text-[#0f1c2e] outline-none focus:border-[#0f766e]"
+            />
+          </div>
+
+          <div className="flex flex-wrap gap-2 mb-5">
+            {[
+              { id: "all", label: "All Regions" },
+              { id: "everest", label: "Everest Region" },
+              { id: "annapurna", label: "Annapurna Region" },
+              { id: "langtang", label: "Langtang Region" },
+              { id: "restricted", label: "Manaslu & Restricted" },
+              { id: "other", label: "Tours & Beyond" },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setRegionFilter(tab.id)}
+                className={`rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
+                  regionFilter === tab.id
+                    ? "bg-[#0f766e] text-white"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            {filteredCatalog.map((trip) => {
+              const isSelected = selectedSlugs.includes(trip.slug);
+              const usd = resolveDisplayUsd(trip);
+              return (
+                <div
+                  key={trip.slug}
+                  className={`flex items-center gap-3 rounded-xl border p-3 transition-all ${
+                    isSelected
+                      ? "border-[#0f766e] bg-[#f2f8f7]"
+                      : "border-slate-200 bg-white hover:border-slate-300"
+                  }`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={trip.image || "/assets/everest_ebc.jpg"}
+                    alt={trip.name}
+                    className="h-14 w-20 rounded-lg object-cover shrink-0"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <strong className="block text-xs font-bold text-[#0f1c2e] truncate">
+                      {trip.name}
+                    </strong>
+                    <span className="block text-[11px] text-slate-500 mt-0.5">
+                      {trip.days}d • {trip.maxAltitude.toLocaleString()}m •{" "}
+                      <strong className="text-[#0f1c2e]">
+                        ${usd.toLocaleString()}
+                      </strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => toggleTrip(trip.slug)}
+                      className={`mt-2 rounded-full px-3 py-1 text-[11px] font-bold transition-colors ${
+                        isSelected
+                          ? "bg-[#0f766e] text-white"
+                          : "border border-slate-200 bg-white text-[#0f1c2e] hover:border-[#0f766e] hover:text-[#0f766e]"
+                      }`}
+                    >
+                      {isSelected ? "✓ Selected" : "+ Compare"}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

@@ -1,0 +1,202 @@
+import { NextResponse } from "next/server";
+import { AuthActorType } from "@prisma/client";
+import prisma from "@/backend/lib/prisma";
+import { detectAndAlertNewDevice, logAuthEvent } from "@/backend/lib/auth/audit";
+import { decryptSecret } from "@/backend/lib/auth/crypto";
+import { requireAdminApi } from "@/backend/lib/auth/guards";
+import {
+  applyProgressiveDelay,
+  checkRateLimit,
+  clearRateLimit,
+} from "@/backend/lib/auth/rate-limit";
+import { getClientIp, getUserAgent } from "@/backend/lib/auth/request";
+import {
+  ADMIN_IDLE_TIMEOUT_MS,
+  issueAdminTrustedDevice,
+  rotateAdminSession,
+} from "@/backend/lib/auth/session";
+import { verifyAndConsumeAdminEmailOtp } from "@/backend/lib/auth/admin-email-otp";
+import { verifyAndConsumeBackupCode, verifyTotpToken } from "@/backend/lib/auth/totp";
+import { mfaVerifySchema, sanitizeRedirectPath } from "@/backend/lib/auth/validation";
+
+export async function POST(request: Request) {
+  const auth = await requireAdminApi(request, { allowPendingMfa: true });
+  if (!auth.ok) return auth.response;
+
+  const ipAddress = getClientIp(request);
+  const userAgent = getUserAgent(request);
+
+  const rlKey = `admin_mfa_verify:${ipAddress}:${auth.admin.id}`;
+  const rl = await checkRateLimit(rlKey, 10, 15 * 60 * 1000, 15 * 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: "Too many MFA attempts. Please wait a few minutes and try again.",
+      },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
+  }
+
+  try {
+    const body = (await request.json()) as {
+      code?: string;
+      useBackupCode?: boolean;
+      next?: string;
+    };
+    const parsed = mfaVerifySchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: parsed.error.issues[0]?.message || "Invalid verification code",
+        },
+        { status: 400 }
+      );
+    }
+
+    const adminRow = await prisma.adminUser.findUnique({
+      where: { id: auth.admin.id },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        mfaEnabled: true,
+        mfaSecretEncrypted: true,
+        passwordChangedAt: true,
+        mfaVerifiedAt: true,
+      },
+    });
+
+    if (!adminRow) {
+      return NextResponse.json(
+        { ok: false, error: "Invalid verification code" },
+        { status: 401 }
+      );
+    }
+
+    const cleanCode = parsed.data.code.replace(/\s+/g, "");
+    let verified = false;
+    let methodUsed: "email_otp" | "totp" | "backup_code" = "email_otp";
+
+    if (!parsed.data.useBackupCode) {
+      verified = await verifyAndConsumeAdminEmailOtp(adminRow.id, cleanCode);
+    }
+
+    if (!verified && adminRow.mfaEnabled && adminRow.mfaSecretEncrypted) {
+      const shouldTryBackup =
+        parsed.data.useBackupCode || !/^\d{6}$/.test(cleanCode);
+
+      if (!shouldTryBackup) {
+        methodUsed = "totp";
+        try {
+          const secretBase32 = decryptSecret(adminRow.mfaSecretEncrypted);
+          verified = verifyTotpToken(secretBase32, cleanCode);
+        } catch (decryptErr) {
+          console.warn(
+            "Admin TOTP secret decrypt failed (possible encryption key mismatch):",
+            decryptErr instanceof Error ? decryptErr.message : decryptErr
+          );
+          verified = false;
+        }
+      } else {
+        methodUsed = "backup_code";
+        verified = await verifyAndConsumeBackupCode(
+          "ADMIN",
+          adminRow.id,
+          parsed.data.code
+        );
+      }
+    }
+
+    if (!verified) {
+      await applyProgressiveDelay(2);
+      await logAuthEvent({
+        actorType: AuthActorType.ADMIN,
+        adminUserId: adminRow.id,
+        email: adminRow.email,
+        action: "MFA_VERIFY_FAILED",
+        success: false,
+        ipAddress,
+        userAgent,
+        metadata: { methodUsed },
+      });
+      return NextResponse.json(
+        { ok: false, error: "Invalid verification code" },
+        { status: 401 }
+      );
+    }
+
+    await clearRateLimit(rlKey);
+
+    await prisma.adminUser.update({
+      where: { id: adminRow.id },
+      data: { lastLoginAt: new Date() },
+    });
+
+    const trustDays = parsed.data.trustDays;
+    const sessionTtlMs = parsed.data.rememberDevice
+      ? trustDays * 24 * 60 * 60 * 1000
+      : ADMIN_IDLE_TIMEOUT_MS;
+
+    await rotateAdminSession({
+      oldSessionId: auth.sessionId,
+      adminUserId: adminRow.id,
+      mfaVerified: true,
+      ipAddress,
+      userAgent,
+      ttlMs: sessionTtlMs,
+    });
+
+    if (parsed.data.rememberDevice) {
+      await issueAdminTrustedDevice({
+        adminUserId: adminRow.id,
+        passwordChangedAt: adminRow.passwordChangedAt,
+        mfaVerifiedAt: adminRow.mfaVerifiedAt,
+        ttlDays: trustDays,
+      });
+    }
+
+    await detectAndAlertNewDevice({
+      actorType: "ADMIN",
+      userId: adminRow.id,
+      email: adminRow.email,
+      name: adminRow.name,
+      ipAddress,
+      userAgent,
+    });
+
+    await logAuthEvent({
+      actorType: AuthActorType.ADMIN,
+      adminUserId: adminRow.id,
+      email: adminRow.email,
+      action: "LOGIN_SUCCESS",
+      success: true,
+      ipAddress,
+      userAgent,
+      metadata: {
+        methodUsed,
+        rememberDevice: parsed.data.rememberDevice,
+        trustDays: parsed.data.rememberDevice ? trustDays : 0,
+      },
+    });
+
+    const redirectTo = sanitizeRedirectPath(
+      body.next,
+      ["/admin"],
+      "/admin"
+    );
+
+    return NextResponse.json({
+      ok: true,
+      redirectTo,
+      usedBackupCode: methodUsed === "backup_code",
+    });
+  } catch (err) {
+    console.error("POST /api/admin/auth/mfa/verify error:", err);
+    return NextResponse.json(
+      { ok: false, error: "Unable to verify MFA code right now" },
+      { status: 500 }
+    );
+  }
+}

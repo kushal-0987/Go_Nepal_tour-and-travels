@@ -1,0 +1,649 @@
+import type { Metadata } from "next";
+import { nprToUsd } from "@/backend/lib/booking";
+import { getPageSeo, getSiteSettings } from "@/backend/lib/data";
+import type {
+  JournalPostDTO,
+  SiteSettingDTO,
+  TrekRouteDTO,
+  TripDTO,
+} from "@/backend/lib/types";
+
+export function getSiteUrl(): string {
+  const raw =
+    process.env.NEXT_PUBLIC_SITE_URL || "https://gonepalexpedition.com";
+  return raw.replace(/\/+$/, "");
+}
+
+export function absoluteUrl(path: string): string {
+  if (!path) return getSiteUrl();
+  if (/^https?:\/\//i.test(path)) return path;
+  const clean = path.startsWith("/") ? path : `/${path}`;
+  return `${getSiteUrl()}${clean}`;
+}
+
+export interface PageSeoFallback {
+  title?: string;
+  description?: string;
+  keywords?: string[];
+  ogImage?: string;
+}
+
+const DEFAULT_ROBOTS: NonNullable<Metadata["robots"]> = {
+  index: true,
+  follow: true,
+  googleBot: {
+    index: true,
+    follow: true,
+    "max-video-preview": -1,
+    "max-image-preview": "large",
+    "max-snippet": -1,
+  },
+};
+
+function formatNextTitle(title: string, siteName: string): Metadata["title"] {
+  if (
+    /go\s+nepal/i.test(title) ||
+    title.toLowerCase().includes(siteName.toLowerCase())
+  ) {
+    return { absolute: title };
+  }
+  return title;
+}
+
+export async function buildPageMetadata(
+  routePath: string,
+  fallback?: PageSeoFallback
+): Promise<Metadata> {
+  const [seo, settings] = await Promise.all([
+    getPageSeo(routePath),
+    getSiteSettings(),
+  ]);
+
+  const title =
+    seo?.metaTitle ||
+    fallback?.title ||
+    settings.defaultMetaTitle ||
+    settings.siteName;
+  const description =
+    seo?.metaDescription ||
+    fallback?.description ||
+    settings.defaultMetaDescription;
+  const keywords =
+    seo?.metaKeywords?.length
+      ? seo.metaKeywords
+      : fallback?.keywords || [
+          "Himalayan trekking",
+          "Nepal expeditions",
+          "Go Nepal Expedition",
+        ];
+  const ogImage = absoluteUrl(
+    seo?.ogImage || fallback?.ogImage || settings.defaultOgImage
+  );
+  const canonical = seo?.canonicalUrl || absoluteUrl(routePath);
+
+  return {
+    title: formatNextTitle(title, settings.siteName),
+    description,
+    keywords,
+    alternates: {
+      canonical,
+    },
+    robots: seo?.noIndex
+      ? { index: false, follow: false }
+      : DEFAULT_ROBOTS,
+    openGraph: {
+      type: "website",
+      locale: "en_US",
+      siteName: settings.siteName,
+      title: seo?.ogTitle || title,
+      description: seo?.ogDescription || description,
+      url: canonical,
+      images: [
+        {
+          url: ogImage,
+          width: 1200,
+          height: 630,
+          alt: title,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: seo?.ogTitle || title,
+      description: seo?.ogDescription || description,
+      images: [ogImage],
+    },
+  };
+}
+
+export function buildTripMetadata(
+  trip: TripDTO,
+  settings: SiteSettingDTO
+): Metadata {
+  const title =
+    trip.metaTitle ||
+    `${trip.name} (${trip.days} ${trip.days === 1 ? "Day" : "Days"}) | ${settings.siteName}`;
+  const description =
+    trip.metaDescription ||
+    `${trip.tagline} Max altitude ${trip.maxAltitude.toLocaleString("en-US")}m. ${trip.overview}`.slice(
+      0,
+      160
+    );
+  const canonical =
+    trip.canonicalUrl || absoluteUrl(`/destinations/${trip.slug}`);
+  const ogImage = absoluteUrl(trip.ogImage || trip.image);
+
+  return {
+    title: formatNextTitle(title, settings.siteName),
+    description,
+    keywords: trip.metaKeywords?.length
+      ? trip.metaKeywords
+      : [
+          trip.name,
+          trip.area,
+          `${trip.country} trekking`,
+          settings.siteName,
+        ],
+    alternates: { canonical },
+    robots: DEFAULT_ROBOTS,
+    openGraph: {
+      type: "website",
+      locale: "en_US",
+      siteName: settings.siteName,
+      title,
+      description,
+      url: canonical,
+      images: [
+        {
+          url: ogImage,
+          width: 1600,
+          height: 1008,
+          alt: trip.name,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [ogImage],
+    },
+  };
+}
+
+export function buildTrekRouteMetadata(
+  trek: TrekRouteDTO,
+  settings: SiteSettingDTO
+): Metadata {
+  const title =
+    trek.metaTitle ||
+    `${trek.name} (${trek.duration} Days) | Route Survey — ${settings.siteName}`;
+  const description = trek.metaDescription || trek.description;
+  const canonical = absoluteUrl(`/route/${trek.slug}`);
+  const ogImage = absoluteUrl(trek.image || settings.defaultOgImage);
+
+  return {
+    title: formatNextTitle(title, settings.siteName),
+    description,
+    keywords: [
+      trek.name,
+      trek.range,
+      trek.region,
+      trek.highestPointName,
+      "Nepal trekking route",
+    ],
+    alternates: { canonical },
+    robots: DEFAULT_ROBOTS,
+    openGraph: {
+      type: "website",
+      locale: "en_US",
+      siteName: settings.siteName,
+      title,
+      description,
+      url: canonical,
+      images: [{ url: ogImage, alt: trek.name }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [ogImage],
+    },
+  };
+}
+
+export function buildJournalMetadata(
+  post: JournalPostDTO,
+  settings: SiteSettingDTO
+): Metadata {
+  const title =
+    post.metaTitle || `${post.title} | Alpine Field Journal — ${settings.siteName}`;
+  const description = post.metaDescription || post.excerpt;
+  const canonical = post.canonicalUrl || absoluteUrl(`/journal/${post.slug}`);
+  const ogImage = absoluteUrl(
+    post.ogImage || post.image || settings.defaultOgImage
+  );
+
+  return {
+    title: formatNextTitle(title, settings.siteName),
+    description,
+    keywords: post.metaKeywords?.length
+      ? post.metaKeywords
+      : [post.focusKeyword || "", post.title, post.category, ...post.tags].filter(
+          Boolean
+        ),
+    alternates: { canonical },
+    robots: DEFAULT_ROBOTS,
+    openGraph: {
+      type: "article",
+      locale: "en_US",
+      siteName: settings.siteName,
+      title,
+      description,
+      url: canonical,
+      publishedTime: post.publishedAt,
+      modifiedTime: post.updatedAt,
+      authors: [post.authorName],
+      images: [{ url: ogImage, alt: post.title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [ogImage],
+    },
+  };
+}
+
+export function buildOrganizationJsonLd(settings: SiteSettingDTO) {
+  const sameAs = [
+    settings.instagramUrl,
+    settings.facebookUrl,
+    settings.tiktokUrl,
+    settings.youtubeUrl,
+    settings.tripadvisorUrl,
+  ].filter(Boolean);
+
+  return {
+    "@context": "https://schema.org",
+    "@type": ["TravelAgency", "LocalBusiness"],
+    name: settings.siteName,
+    alternateName: [
+      "Go Nepal Expedition",
+      "Go Nepal Expedition",
+      "Go Nepal Expedition",
+      "Go Nepal Expedition",
+    ],
+    description: settings.defaultMetaDescription,
+    url: getSiteUrl(),
+    logo: absoluteUrl("/assets/Logo-dark.png"),
+    image: absoluteUrl(settings.defaultOgImage),
+    telephone: settings.contactPhone,
+    email: settings.contactEmail,
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: settings.officeAddress,
+      addressLocality: "Kathmandu",
+      addressRegion: "Bagmati",
+      postalCode: "44600",
+      addressCountry: "NP",
+    },
+    geo: {
+      "@type": "GeoCoordinates",
+      latitude: 27.7154,
+      longitude: 85.3123,
+    },
+    areaServed: [
+      "Nepal",
+      "Tibet",
+      "Bhutan",
+      "Everest Region",
+      "Annapurna Region",
+      "Manaslu Region",
+      "Langtang Region",
+    ],
+    knowsAbout: [
+      "Nepal Trekking",
+      "Everest Base Camp Trek",
+      "Annapurna Circuit Trek",
+      "Manaslu Circuit Trek",
+      "Tibet Overland & Mount Kailash Tours",
+      "Bhutan Cultural & Trekking Tours",
+      "Himalayan Peak Climbing",
+      "High-Altitude Acclimatization Safety",
+    ],
+    ...(settings.registrationNo ? { identifier: settings.registrationNo } : {}),
+    memberOf: [
+      {
+        "@type": "Organization",
+        name: "Trekking Agencies' Association of Nepal (TAAN)",
+      },
+      {
+        "@type": "Organization",
+        name: "Nepal Mountaineering Association (NMA)",
+      },
+      {
+        "@type": "Organization",
+        name: "Nepal Tourism Board (NTB)",
+      },
+    ],
+    contactPoint: {
+      "@type": "ContactPoint",
+      telephone: settings.contactPhone,
+      email: settings.contactEmail,
+      contactType: "customer service",
+      availableLanguage: ["English", "Nepali"],
+    },
+    priceRange: "$$$",
+    ...(sameAs.length > 0 ? { sameAs } : {}),
+  };
+}
+
+export function buildHomeJsonLd(
+  trips: TripDTO[],
+  reviews: { rating: number }[],
+  settings: SiteSettingDTO
+) {
+  const siteUrl = getSiteUrl();
+  const topTrips = trips.slice(0, 10);
+  const reviewCount = reviews.length;
+  const avgRating =
+    reviewCount > 0
+      ? Number(
+          (
+            reviews.reduce((sum, r) => sum + r.rating, 0) / reviewCount
+          ).toFixed(1)
+        )
+      : null;
+
+  const graph: Record<string, unknown>[] = [
+    {
+      "@type": "ItemList",
+      name: "Featured Himalayan Treks & Expeditions",
+      numberOfItems: topTrips.length,
+      itemListElement: topTrips.map((trip, idx) => ({
+        "@type": "ListItem",
+        position: idx + 1,
+        url: absoluteUrl(`/destinations/${trip.slug}`),
+        name: trip.name,
+        image: absoluteUrl(trip.image),
+      })),
+    },
+  ];
+
+  if (avgRating !== null) {
+    graph.push({
+      "@type": "TravelAgency",
+      "@id": `${siteUrl}#agency-rating`,
+      name: settings.siteName,
+      url: siteUrl,
+      aggregateRating: {
+        "@type": "AggregateRating",
+        ratingValue: avgRating,
+        reviewCount,
+        bestRating: 5,
+        worstRating: 1,
+      },
+    });
+  }
+
+  return {
+    "@context": "https://schema.org",
+    "@graph": graph,
+  };
+}
+
+export function buildWebSiteJsonLd(settings: SiteSettingDTO) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: settings.siteName,
+    alternateName: [
+      "Go Nepal Expedition",
+      "Go Nepal Expedition",
+      "Go Nepal Expedition",
+      "Go Nepal Expedition",
+    ],
+    url: getSiteUrl(),
+    potentialAction: {
+      "@type": "SearchAction",
+      target: {
+        "@type": "EntryPoint",
+        urlTemplate: `${getSiteUrl()}/destinations?q={search_term_string}`,
+      },
+      "query-input": "required name=search_term_string",
+    },
+  };
+}
+
+export function buildBreadcrumbJsonLd(
+  items: { name: string; path: string }[]
+) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, idx) => ({
+      "@type": "ListItem",
+      position: idx + 1,
+      name: item.name,
+      item: absoluteUrl(item.path),
+    })),
+  };
+}
+
+function formatSchemaDayLabel(day: string): string {
+  const trimmed = day.trim();
+  if (/^(day|stage)\b/i.test(trimmed)) return trimmed;
+  return `Day ${trimmed}`;
+}
+
+export function buildTouristTripJsonLd(
+  trip: TripDTO,
+  settings: SiteSettingDTO
+) {
+  const reviewCount = trip.reviews.length;
+  const avgRating =
+    reviewCount > 0
+      ? Number(
+          (
+            trip.reviews.reduce((sum, r) => sum + r.rating, 0) / reviewCount
+          ).toFixed(1)
+        )
+      : null;
+
+  const images = Array.from(
+    new Set(
+      [
+        trip.image,
+        ...(trip.gallery ?? []),
+        ...(trip.mapImage ? [trip.mapImage] : []),
+      ].filter(Boolean)
+    )
+  ).map((img) => absoluteUrl(img));
+
+  const tripUrl = absoluteUrl(`/destinations/${trip.slug}`);
+  const bookUrl = absoluteUrl(`/destinations/${trip.slug}#book`);
+
+  const lowestUsdPrice =
+    trip.priceTiers && trip.priceTiers.length > 0
+      ? Math.min(
+          ...trip.priceTiers.map((tier) => nprToUsd(tier.price, tier.priceUsd))
+        )
+      : nprToUsd(trip.price, trip.priceUsd);
+
+  const offers = {
+    "@type": "Offer",
+    price: lowestUsdPrice,
+    priceCurrency: "USD",
+    availability: "https://schema.org/InStock",
+    url: bookUrl,
+  };
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "TouristTrip",
+    name: trip.name,
+    description: trip.overview,
+    duration: `P${Math.max(1, trip.days)}D`,
+    url: tripUrl,
+    image: images,
+    touristType: trip.categories,
+    ...(trip.metaKeywords?.length
+      ? { keywords: trip.metaKeywords.join(", ") }
+      : {}),
+    provider: {
+      "@type": "TravelAgency",
+      name: settings.siteName,
+      url: getSiteUrl(),
+    },
+    itinerary: {
+      "@type": "ItemList",
+      numberOfItems: trip.itinerary.length,
+      itemListElement: trip.itinerary.map((day, idx) => ({
+        "@type": "ListItem",
+        position: idx + 1,
+        name: `${formatSchemaDayLabel(day.day)}: ${day.title} (${day.altitude}m)`,
+        ...(day.note ? { description: day.note } : {}),
+      })),
+    },
+    offers,
+    ...(avgRating !== null
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: avgRating,
+            reviewCount,
+            bestRating: 5,
+            worstRating: 1,
+          },
+          review: trip.reviews.slice(0, 10).map((r) => ({
+            "@type": "Review",
+            author: {
+              "@type": "Person",
+              name: r.authorName,
+            },
+            reviewRating: {
+              "@type": "Rating",
+              ratingValue: r.rating,
+              bestRating: 5,
+              worstRating: 1,
+            },
+            reviewBody: r.comment,
+            ...(r.title ? { name: r.title } : {}),
+            ...(r.tripDate ? { datePublished: r.tripDate } : {}),
+          })),
+        }
+      : {}),
+  };
+}
+
+export function buildCollectionItemListJsonLd({
+  name,
+  description,
+  path,
+  trips,
+}: {
+  name: string;
+  description: string;
+  path: string;
+  trips: TripDTO[];
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name,
+    description,
+    url: absoluteUrl(path),
+    mainEntity: {
+      "@type": "ItemList",
+      numberOfItems: trips.length,
+      itemListElement: trips.map((t, idx) => ({
+        "@type": "ListItem",
+        position: idx + 1,
+        url: absoluteUrl(`/destinations/${t.slug}`),
+        name: t.name,
+      })),
+    },
+  };
+}
+
+export function buildFaqJsonLd(
+  faqs: { question: string; answer: string }[]
+) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faqs.map((f) => ({
+      "@type": "Question",
+      name: f.question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: f.answer,
+      },
+    })),
+  };
+}
+
+export function extractFaqFromArticleContent(
+  content: string
+): { question: string; answer: string }[] {
+  const out: { question: string; answer: string }[] = [];
+  if (!content) return out;
+
+  // Match HTML <h2>/<h3> questions followed by a paragraph
+  const htmlRegex =
+    /<h[23][^>]*>([\s\S]*?\?)<\/h[23]>\s*<p[^>]*>([\s\S]*?)<\/p>/gi;
+  let match: RegExpExecArray | null;
+  while ((match = htmlRegex.exec(content)) !== null && out.length < 10) {
+    const q = match[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    const a = match[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    if (q.length >= 8 && a.length >= 15) {
+      out.push({ question: q, answer: a });
+    }
+  }
+  if (out.length > 0) return out;
+
+  // Fallback for Markdown ## / ### blocks
+  const blocks = content.split(/\n{2,}/).map((b) => b.trim());
+  for (let i = 0; i < blocks.length - 1 && out.length < 10; i++) {
+    const cur = blocks[i];
+    if (/^#{2,3}\s+.+\?$/.test(cur)) {
+      const q = cur.replace(/^#{2,3}\s+/, "").trim();
+      const next = blocks[i + 1].replace(/^[-*#>]+\s+/gm, "").trim();
+      if (q.length >= 8 && next.length >= 15 && !next.startsWith("#")) {
+        out.push({ question: q, answer: next });
+      }
+    }
+  }
+  return out;
+}
+
+export function buildArticleJsonLd(
+  post: JournalPostDTO,
+  settings: SiteSettingDTO
+) {
+  const resolvedImage = post.image || post.ogImage || settings.defaultOgImage;
+  return {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: post.title,
+    description: post.excerpt,
+    image: absoluteUrl(resolvedImage),
+    datePublished: post.publishedAt,
+    dateModified: post.updatedAt,
+    mainEntityOfPage: absoluteUrl(`/journal/${post.slug}`),
+    author: {
+      "@type": "Person",
+      name: post.authorName,
+      jobTitle: post.authorRole,
+    },
+    publisher: {
+      "@type": "Organization",
+      name: settings.siteName,
+      logo: {
+        "@type": "ImageObject",
+        url: absoluteUrl("/assets/Logo-dark.png"),
+      },
+    },
+  };
+}

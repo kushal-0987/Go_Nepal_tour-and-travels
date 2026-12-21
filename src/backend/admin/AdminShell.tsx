@@ -1,0 +1,331 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  ArrowUpRight,
+  BookOpen,
+  Building2,
+  CalendarClock,
+  FileCheck2,
+  FileText,
+  Globe2,
+  Image as ImageIcon,
+  Layers,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  MessageSquareQuote,
+  Mountain,
+  Search,
+  ShieldCheck,
+  Users,
+  X,
+} from "lucide-react";
+import { authFetch } from "@/backend/lib/auth/client";
+
+export interface AdminIdentityDTO {
+  id?: string;
+  name: string;
+  email: string;
+  role: string;
+}
+
+export default function AdminShell({
+  admin,
+  permissions,
+  title,
+  subtitle,
+  actions,
+  children,
+}: {
+  admin: AdminIdentityDTO;
+  permissions: readonly string[];
+  title: string;
+  subtitle?: string;
+  actions?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+
+  const canReadTrips = permissions.includes("trips:read");
+  const canReadBookings =
+    permissions.includes("bookings:read") || permissions.includes("crm:read");
+  const canWriteSeo = permissions.includes("seo:write");
+
+  const navItems = [
+    {
+      href: "/admin",
+      label: "Overview",
+      icon: LayoutDashboard,
+      visible: true,
+      exact: true,
+    },
+    {
+      href: "/admin/bookings",
+      label: "Bookings & Inquiries",
+      icon: CalendarClock,
+      visible: canReadBookings,
+      exact: false,
+    },
+    {
+      href: "/admin/taxonomy",
+      label: "Countries & Regions",
+      icon: Globe2,
+      visible: canReadTrips,
+      exact: false,
+    },
+    {
+      href: "/admin/categories",
+      label: "Categories",
+      icon: Layers,
+      visible: canReadTrips,
+      exact: false,
+    },
+    {
+      href: "/admin/trips",
+      label: "Trips & Tours",
+      icon: Mountain,
+      visible: canReadTrips,
+      exact: false,
+    },
+    {
+      href: "/admin/guides",
+      label: "Travel Guides",
+      icon: BookOpen,
+      visible: canReadTrips,
+      exact: false,
+    },
+    {
+      href: "/admin/blog",
+      label: "Blog / Journal",
+      icon: FileText,
+      visible: canReadTrips,
+      exact: false,
+    },
+    {
+      href: "/admin/reviews",
+      label: "Reviews",
+      icon: MessageSquareQuote,
+      visible: canReadTrips,
+      exact: false,
+    },
+    {
+      href: "/admin/team",
+      label: "Team Members",
+      icon: Users,
+      visible: canReadTrips,
+      exact: false,
+    },
+    {
+      href: "/admin/legal-documents",
+      label: "Legal Documents",
+      icon: FileCheck2,
+      visible: canReadTrips,
+      exact: false,
+    },
+    {
+      href: "/admin/gallery",
+      label: "Photo Gallery",
+      icon: ImageIcon,
+      visible: canReadTrips,
+      exact: false,
+    },
+    {
+      href: "/admin/company",
+      label: "Company & Social",
+      icon: Building2,
+      visible: canWriteSeo,
+      exact: false,
+    },
+    {
+      href: "/admin/seo",
+      label: "SEO & Settings",
+      icon: Search,
+      visible: canWriteSeo,
+      exact: false,
+    },
+    {
+      href: "/admin/security",
+      label: "Security & Audit",
+      icon: ShieldCheck,
+      visible: true,
+      exact: false,
+    },
+  ].filter((item) => item.visible);
+
+  async function handleLogout() {
+    setSigningOut(true);
+    try {
+      await authFetch("/api/admin/auth/logout", { method: "POST" });
+    } finally {
+      router.push("/admin/login");
+      router.refresh();
+    }
+  }
+
+  const sidebarContent = (
+    <div className="flex h-full flex-col justify-between gap-6">
+      <div className="space-y-5">
+        <Link
+          href="/admin"
+          onClick={() => setMobileNavOpen(false)}
+          className="block border-b border-white/10 pb-4 px-1 space-y-1.5 hover:opacity-90 transition-opacity"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/assets/Logo.png"
+            alt="Go Nepal Expedition"
+            className="h-8 w-auto max-w-[165px] object-contain"
+          />
+          <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.2em] text-[#7dd3fc]">
+            Admin Command Portal
+          </p>
+        </Link>
+
+        <nav className="space-y-1">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = item.exact
+              ? pathname === item.href
+              : pathname === item.href || pathname?.startsWith(`${item.href}/`);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                prefetch={false}
+                onClick={() => setMobileNavOpen(false)}
+                className={`flex items-center gap-3 rounded-[6px] px-3 py-2 text-[13.5px] font-medium transition-all ${
+                  isActive
+                    ? "bg-[#0f766e] text-white font-semibold shadow-xs border-l-2 border-[#5eead4]"
+                    : "text-white/75 hover:bg-white/10 hover:text-white"
+                }`}
+              >
+                <Icon
+                  className={`h-4 w-4 shrink-0 ${
+                    isActive ? "text-[#5eead4]" : "text-white/60"
+                  }`}
+                />
+                <span className="truncate">
+                  {item.href === "/admin/trips" ? (
+                    <>
+                      Trips &amp;{" "}
+                      <span className="text-[#fb923c] font-bold">Tours</span>
+                    </>
+                  ) : (
+                    item.label
+                  )}
+                </span>
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+
+      <div className="space-y-2.5 border-t border-white/10 pt-4">
+        <div className="rounded-[6px] border border-white/10 bg-white/[0.04] px-3 py-2.5 space-y-1">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-semibold text-white truncate">
+              {admin.name}
+            </span>
+            <span className="shrink-0 rounded-[4px] border border-[#0f766e]/50 bg-[#0f766e]/25 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#5eead4]">
+              {admin.role}
+            </span>
+          </div>
+          <p className="text-xs text-white/60 truncate">{admin.email}</p>
+        </div>
+
+        <Link
+          href="/"
+          className="flex w-full items-center justify-between rounded-[6px] border border-white/15 bg-white/[0.03] px-3 py-2 text-[13px] font-medium text-white/85 hover:bg-white/10 hover:text-white transition-colors"
+        >
+          <span>View Live Site</span>
+          <ArrowUpRight className="h-4 w-4 text-[#5eead4]" />
+        </Link>
+
+        <button
+          type="button"
+          onClick={handleLogout}
+          disabled={signingOut}
+          className="flex w-full items-center justify-center gap-2 rounded-[6px] border border-rose-400/25 bg-rose-500/15 hover:bg-rose-600 px-3 py-2 text-[13px] font-semibold text-rose-200 hover:text-white disabled:opacity-60 cursor-pointer transition-colors"
+        >
+          <LogOut className="h-4 w-4" />
+          <span>{signingOut ? "Signing Out..." : "Sign Out"}</span>
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-[#f4f7f9] font-sans text-[#0f1c2e] flex flex-col lg:flex-row">
+      {/* Desktop Sticky Sidebar */}
+      <aside className="hidden lg:flex lg:w-68 lg:shrink-0 lg:flex-col border-r border-white/10 bg-[#0a1420] p-4 lg:sticky lg:top-0 lg:h-screen overflow-y-auto no-scrollbar">
+        {sidebarContent}
+      </aside>
+
+      {/* Mobile Header */}
+      <div className="flex items-center justify-between border-b border-white/10 bg-[#0a1420] px-4 py-3 text-white lg:hidden sticky top-0 z-40">
+        <div className="flex items-center gap-3 min-w-0">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/assets/Logo.png"
+            alt="Go Nepal Expedition"
+            className="h-7 w-auto object-contain shrink-0"
+          />
+          <span className="font-heading font-bold text-base text-white truncate">
+            {title}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setMobileNavOpen((v) => !v)}
+          aria-label={mobileNavOpen ? "Close menu" : "Open menu"}
+          className="flex h-9 w-9 items-center justify-center rounded-[6px] border border-white/15 bg-white/10 text-white cursor-pointer"
+        >
+          {mobileNavOpen ? (
+            <X className="h-4 w-4 text-[#5eead4]" />
+          ) : (
+            <Menu className="h-4 w-4" />
+          )}
+        </button>
+      </div>
+
+      {/* Mobile Drawer */}
+      {mobileNavOpen && (
+        <div className="border-b border-white/15 bg-[#071526] p-4 text-white lg:hidden">
+          {sidebarContent}
+        </div>
+      )}
+
+      {/* Main Content Column */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        <header className="border-b border-slate-200 bg-white px-5 sm:px-8 py-6">
+          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#0f766e]">
+                Operations &amp; Catalog Control
+              </p>
+              <h1 className="mt-1 font-heading font-bold text-2xl sm:text-3xl text-[#0f1c2e] tracking-tight">
+                {title}
+              </h1>
+              {subtitle && (
+                <p className="mt-1 text-sm text-[#475569]">{subtitle}</p>
+              )}
+            </div>
+            {actions && (
+              <div className="flex flex-wrap items-center gap-2.5">{actions}</div>
+            )}
+          </div>
+        </header>
+
+        <main className="flex-1 p-5 sm:p-8">
+          <div className="max-w-7xl mx-auto space-y-6">{children}</div>
+        </main>
+      </div>
+    </div>
+  );
+}
