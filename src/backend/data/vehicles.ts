@@ -20,9 +20,12 @@ export interface VehicleAdditionalCharge {
   note: string;
 }
 
+export type RateVehicleCode = "CAR" | "VAN" | "HIACE" | "COASTER" | "BUS";
+
 export interface VehicleRecord {
   id: string;
   slug: string;
+  rateVehicleCode: RateVehicleCode | null; // null = Scorpio / Prado -> always "Request a Quote"
   name: string;
   brand: string;
   model: string;
@@ -106,6 +109,7 @@ export const VEHICLES: VehicleRecord[] = [
   {
     id: "veh-scorpio-4wd",
     slug: "mahindra-scorpio-4wd-jeep",
+    rateVehicleCode: null,
     name: "Mahindra Scorpio 4WD Jeep",
     brand: "Mahindra",
     model: "Scorpio S11 4WD",
@@ -174,6 +178,7 @@ export const VEHICLES: VehicleRecord[] = [
   {
     id: "veh-land-cruiser-prado",
     slug: "toyota-land-cruiser-prado-suv",
+    rateVehicleCode: null,
     name: "Toyota Land Cruiser Prado",
     brand: "Toyota",
     model: "Land Cruiser Prado 4WD",
@@ -237,6 +242,7 @@ export const VEHICLES: VehicleRecord[] = [
   {
     id: "veh-sedan-car",
     slug: "private-sedan-city-car",
+    rateVehicleCode: "CAR",
     name: "Private Sedan Car",
     brand: "Hyundai / Suzuki",
     model: "AC Touring Sedan",
@@ -294,6 +300,7 @@ export const VEHICLES: VehicleRecord[] = [
   {
     id: "veh-toyota-hiace",
     slug: "toyota-hiace-tourist-van",
+    rateVehicleCode: "HIACE",
     name: "Toyota Hiace Tourist Van",
     brand: "Toyota",
     model: "Hiace High-Roof AC Van",
@@ -354,6 +361,7 @@ export const VEHICLES: VehicleRecord[] = [
   {
     id: "veh-coaster-minibus",
     slug: "toyota-coaster-minibus",
+    rateVehicleCode: "COASTER",
     name: "Toyota Coaster Minibus",
     brand: "Toyota",
     model: "Coaster 22-Seater AC",
@@ -411,6 +419,7 @@ export const VEHICLES: VehicleRecord[] = [
   {
     id: "veh-tourist-bus",
     slug: "deluxe-ac-tourist-bus",
+    rateVehicleCode: "BUS",
     name: "Deluxe AC Tourist Bus",
     brand: "Ashok Leyland / Tata",
     model: "Deluxe 35-Seater Coach",

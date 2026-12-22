@@ -572,6 +572,8 @@ model Inquiry {
   interest       String?
   routeName      String?
   tripId         String?
+  rateServiceId  String?
+  vehicleLabel   String?
   preferredDate  DateTime?
   groupSize      Int?
   budget         String?
@@ -586,9 +588,10 @@ model Inquiry {
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
-  customer   Customer?      @relation(fields: [customerId], references: [id], onDelete: SetNull)
-  trip       Trip?          @relation(fields: [tripId], references: [id], onDelete: SetNull)
-  assignedTo AdminUser?     @relation(fields: [assignedToId], references: [id], onDelete: SetNull)
+  customer    Customer?      @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  trip        Trip?          @relation(fields: [tripId], references: [id], onDelete: SetNull)
+  rateService RateService?   @relation(fields: [rateServiceId], references: [id], onDelete: SetNull)
+  assignedTo  AdminUser?     @relation(fields: [assignedToId], references: [id], onDelete: SetNull)
   activities LeadActivity[]
 
   @@index([status, priority, createdAt])
@@ -890,4 +893,80 @@ model UrlRedirect {
   updatedAt  DateTime @updatedAt
 
   @@index([isActive])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 7. VEHICLE RENTAL ROUTE & FARE FINDER
+// ─────────────────────────────────────────────────────────────────────────────
+
+model RateVehicleType {
+  id        String     @id @default(cuid())
+  code      String     @unique // CAR, VAN, HIACE, COASTER, BUS
+  label     String
+  sortOrder Int        @default(0)
+  isActive  Boolean    @default(true)
+  fares     RateFare[]
+
+  @@index([isActive, sortOrder])
+  @@map("rate_vehicle_types")
+}
+
+model RateCategory {
+  id        String        @id @default(cuid())
+  slug      String        @unique
+  name      String
+  sortOrder Int           @default(0)
+  services  RateService[]
+
+  @@index([sortOrder])
+  @@map("rate_categories")
+}
+
+model RateService {
+  id          String     @id @default(cuid())
+  categoryId  String
+  region      String?
+  sourceRef   String     @unique
+  sourceName  String
+  displayName String
+  distanceKm  Int?
+  sourcePage  Int
+  hasAsterisk Boolean    @default(false)
+  sortOrder   Int        @default(0)
+  isActive    Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  category  RateCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  fares     RateFare[]
+  inquiries Inquiry[]
+
+  @@index([categoryId, isActive, sortOrder])
+  @@index([region])
+  @@map("rate_services")
+}
+
+model RateFare {
+  id            String   @id @default(cuid())
+  serviceId     String
+  vehicleTypeId String
+  amount        Int
+  updatedAt     DateTime @updatedAt
+
+  service     RateService     @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  vehicleType RateVehicleType @relation(fields: [vehicleTypeId], references: [id], onDelete: Restrict)
+
+  @@unique([serviceId, vehicleTypeId])
+  @@index([vehicleTypeId])
+  @@map("rate_fares")
+}
+
+model RateSetting {
+  id               String   @id @default("default")
+  pricesVisible    Boolean  @default(false)
+  currencyLabel    String   @default("")
+  lastVerifiedDate String?
+  updatedAt        DateTime @updatedAt
+
+  @@map("rate_settings")
 }

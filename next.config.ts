@@ -21,14 +21,14 @@ const cspDirectives = [
   "worker-src 'self' blob:",
   "connect-src 'self' https://www.google-analytics.com https://region1.google-analytics.com https://www.googletagmanager.com https://analytics.google.com https://challenges.cloudflare.com https://accounts.google.com https://www.facebook.com",
   "frame-src 'self' https://challenges.cloudflare.com",
-  "frame-ancestors 'none'",
+  "frame-ancestors 'self'",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
 ].join("; ");
 
 const globalSecurityHeaders = [
-  { key: "X-Frame-Options", value: "DENY" },
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   {
@@ -116,6 +116,10 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/api/account/:path*",
+        headers: noStoreHeaders,
+      },
+      {
+        source: "/api/vehicle-rates",
         headers: noStoreHeaders,
       },
     ];

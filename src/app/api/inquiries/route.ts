@@ -9,28 +9,50 @@ import {
   isHoneypotTriggered,
 } from "@/backend/lib/public-form-guard";
 
-const inquirySchema = z.object({
-  type: z
-    .enum(["GENERAL", "CUSTOM_TRIP", "TRIP_INQUIRY", "EXPEDITION", "CALLBACK"])
-    .optional()
-    .default("GENERAL"),
-  fullName: z.string().trim().min(2, "Please enter your name").max(120),
-  email: z.string().trim().email("Please enter a valid email address").max(160),
-  phone: z.string().trim().max(40).optional().nullable(),
-  whatsapp: z.string().trim().max(40).optional().nullable(),
-  country: z.string().trim().max(80).optional().nullable(),
-  interest: z.string().trim().max(160).optional().nullable(),
-  routeName: z.string().trim().max(160).optional().nullable(),
-  tripSlug: z.string().trim().max(160).optional().nullable(),
-  preferredDate: z.string().trim().max(80).optional().nullable(),
-  groupSize: z.coerce.number().int().min(1).max(50).optional().nullable(),
-  budget: z.string().trim().max(80).optional().nullable(),
-  message: z.string().trim().max(3000).optional().nullable(),
-  sourcePage: z.string().trim().max(300).optional().nullable(),
-  utmSource: z.string().trim().max(120).optional().nullable(),
-  utmMedium: z.string().trim().max(120).optional().nullable(),
-  utmCampaign: z.string().trim().max(120).optional().nullable(),
-});
+const inquirySchema = z
+  .object({
+    type: z
+      .enum(["GENERAL", "CUSTOM_TRIP", "TRIP_INQUIRY", "EXPEDITION", "CALLBACK"])
+      .optional()
+      .default("GENERAL"),
+    fullName: z.string().trim().min(2, "Please enter your name").max(120),
+    email: z.string().trim().max(160).optional().nullable(),
+    phone: z.string().trim().max(40).optional().nullable(),
+    whatsapp: z.string().trim().max(40).optional().nullable(),
+    country: z.string().trim().max(80).optional().nullable(),
+    interest: z.string().trim().max(160).optional().nullable(),
+    routeName: z.string().trim().max(200).optional().nullable(),
+    tripSlug: z.string().trim().max(160).optional().nullable(),
+    rateServiceId: z.string().trim().max(120).optional().nullable(),
+    vehicleLabel: z.string().trim().max(120).optional().nullable(),
+    preferredDate: z.string().trim().max(80).optional().nullable(),
+    groupSize: z.coerce.number().int().min(1).max(50).optional().nullable(),
+    budget: z.string().trim().max(80).optional().nullable(),
+    message: z.string().trim().max(3000).optional().nullable(),
+    sourcePage: z.string().trim().max(300).optional().nullable(),
+    utmSource: z.string().trim().max(120).optional().nullable(),
+    utmMedium: z.string().trim().max(120).optional().nullable(),
+    utmCampaign: z.string().trim().max(120).optional().nullable(),
+  })
+  .superRefine((val, ctx) => {
+    const rawEmail = (val.email ?? "").trim();
+    const rawPhone = (val.phone ?? val.whatsapp ?? "").trim();
+    if (!rawEmail && !rawPhone) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["email"],
+        message: "Please provide your email address or phone / WhatsApp number.",
+      });
+      return;
+    }
+    if (rawEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["email"],
+        message: "Please enter a valid email address.",
+      });
+    }
+  });
 
 function buildInquiryRef(): string {
   const now = new Date();
@@ -75,15 +97,18 @@ export async function POST(request: Request) {
       );
     }
 
+    const data = parsed.data;
+    const rawEmail = (data.email ?? "").trim().toLowerCase();
+    const phoneDigits = (data.phone ?? data.whatsapp ?? "").replace(/\D/g, "");
+    const emailNormalized =
+      rawEmail || `phone-${phoneDigits || crypto.randomBytes(4).toString("hex")}@guest.gonepal.local`;
+
     const emailLimited = await enforceEmailRateLimit(
       "inquiry",
-      parsed.data.email,
+      emailNormalized,
       4
     );
     if (emailLimited) return emailLimited;
-
-    const data = parsed.data;
-    const emailNormalized = data.email.toLowerCase();
 
     let resolvedTripId: string | null = null;
     if (data.tripSlug) {
@@ -92,6 +117,15 @@ export async function POST(request: Request) {
         select: { id: true },
       });
       resolvedTripId = trip?.id ?? null;
+    }
+
+    let resolvedRateServiceId: string | null = null;
+    if (data.rateServiceId) {
+      const rateSvc = await prisma.rateService.findUnique({
+        where: { id: data.rateServiceId },
+        select: { id: true },
+      });
+      resolvedRateServiceId = rateSvc?.id ?? null;
     }
 
     let parsedPreferredDate: Date | null = null;
@@ -152,6 +186,8 @@ export async function POST(request: Request) {
           interest: data.interest || null,
           routeName: data.routeName || null,
           tripId: resolvedTripId,
+          rateServiceId: resolvedRateServiceId,
+          vehicleLabel: data.vehicleLabel || null,
           preferredDate: parsedPreferredDate,
           groupSize: data.groupSize ?? null,
           budget: data.budget || null,
