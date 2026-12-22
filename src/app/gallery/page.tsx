@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import Link from "next/link";
 import type { Metadata } from "next";
 import { getPublishedGalleryItems } from "@/backend/lib/data";
 import PublicSubpageShell from "@/frontend/components/public/PublicSubpageShell";
@@ -43,31 +44,49 @@ export default async function GalleryPage() {
         eyebrow="Photo Gallery"
         title="Himalayan Trail & Summit Gallery"
         subtitle="Captured along the trails of Everest, Annapurna, Manaslu, Langtang, and Upper Mustang by our expedition leaders and guests."
+        heroImage="/images/trips/gokyo.jpg"
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {photos.map((p) => (
+        {/* Full-Bleed Editorial Photo Grid (No White Box Frames) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {photos.map((p, idx) => (
             <figure
               key={p.id}
-              className="rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-sm group"
+              className={`group relative overflow-hidden rounded-2xl bg-slate-900 shadow-md ${
+                idx === 0 ? "sm:col-span-2 lg:col-span-2 h-80" : "h-72"
+              }`}
             >
-              <div className="h-60 overflow-hidden bg-slate-900">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={p.imageUrl}
-                  alt={p.title}
-                  className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-              </div>
-              <figcaption className="p-4">
-                <strong className="block text-sm font-bold text-[#0f1c2e]">
-                  {p.title}
-                </strong>
-                <span className="block text-xs text-[#0f766e] font-semibold mt-0.5">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={p.imageUrl}
+                alt={p.title}
+                className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-700"
+              />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-t from-[#0b1320]/90 via-[#0b1320]/20 to-transparent"
+              />
+              <figcaption className="absolute inset-x-0 bottom-0 p-5">
+                <span className="inline-block text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
                   {p.location}
                 </span>
+                <strong className="block font-serif text-lg font-bold text-white leading-snug mt-0.5">
+                  {p.title}
+                </strong>
               </figcaption>
             </figure>
           ))}
+        </div>
+
+        <div className="mt-10 pt-8 border-t border-slate-200/90 flex flex-wrap items-center justify-between gap-4">
+          <p className="text-sm text-slate-600">
+            Ready to experience these trails in person with our Sherpa team?
+          </p>
+          <Link
+            href="/destinations"
+            className="rounded-full bg-[#0f766e] hover:bg-[#115e59] px-6 py-2.5 text-xs font-bold text-white transition-colors"
+          >
+            Browse All Expeditions &rarr;
+          </Link>
         </div>
       </CompanyPageHero>
     </PublicSubpageShell>

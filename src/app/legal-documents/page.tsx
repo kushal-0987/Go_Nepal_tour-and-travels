@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import Link from "next/link";
 import type { Metadata } from "next";
 import { getPublishedLegalDocuments } from "@/backend/lib/data";
 import PublicSubpageShell from "@/frontend/components/public/PublicSubpageShell";
@@ -69,27 +70,60 @@ export default async function LegalDocumentsPage() {
         eyebrow="Legal Documents"
         title="Government Licenses & Accreditations"
         subtitle="Go Nepal Expedition is a fully licensed, tax-compliant, and insured Himalayan trekking & mountaineering operator registered in Kathmandu, Nepal."
+        heroImage="/assets/stupa-boudhanath.jpg"
       >
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {certs.map((cert) => (
-            <div
-              key={cert.id}
-              className="rounded-2xl bg-white border border-slate-200 p-6 shadow-sm"
-            >
-              <span className="inline-block rounded-full bg-[#eef6f5] px-3 py-1 text-[11px] font-bold text-[#0f766e]">
-                {cert.registrationNumber}
-              </span>
-              <h2 className="text-lg font-bold text-[#0f1c2e] mt-3">
-                {cert.title}
-              </h2>
-              <p className="text-xs font-semibold text-slate-500 mt-0.5">
-                Issued by: {cert.issuer}
-              </p>
-              <p className="text-sm text-slate-600 mt-3 leading-relaxed">
-                {cert.description}
-              </p>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+          {/* Left Context & Kathmandu Office Photo */}
+          <div className="lg:col-span-4 space-y-4">
+            <div className="overflow-hidden rounded-2xl shadow-md">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/assets/stupa-boudhanath.jpg"
+                alt="Kathmandu Valley heritage and Go Nepal Expedition headquarters"
+                className="h-56 w-full object-cover"
+              />
             </div>
-          ))}
+            <div className="space-y-2">
+              <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#0f766e]">
+                Official Registry
+              </span>
+              <h2 className="font-serif text-2xl font-bold text-[#0f1c2e]">
+                Verified &amp; Audited Since 2001
+              </h2>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                Every restricted-area permit, TIMS card, and NMA peak climbing
+                permit is issued directly under our registered Kathmandu entity.
+              </p>
+              <Link
+                href="/payment-details"
+                className="inline-block pt-1 text-xs font-bold text-[#0f766e] hover:underline"
+              >
+                View Payment &amp; Deposit Safeguards &rarr;
+              </Link>
+            </div>
+          </div>
+
+          {/* Right Single Editorial Ledger (No Separate Boxes) */}
+          <div className="lg:col-span-8 divide-y divide-slate-200/90 border-y border-slate-200/90">
+            {certs.map((cert) => (
+              <div key={cert.id} className="py-6 space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-[#0f766e]">
+                    {cert.issuer}
+                  </span>
+                  <span className="rounded-full bg-[#e6f4f1] px-3 py-0.5 text-[11px] font-bold text-[#0f766e]">
+                    {cert.registrationNumber}
+                  </span>
+                </div>
+                <h3 className="font-serif text-xl font-bold text-[#0f1c2e]">
+                  {cert.title}
+                </h3>
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  {cert.description}
+                </p>
+              </div>
+            ))}
+          </div>
         </div>
       </CompanyPageHero>
     </PublicSubpageShell>

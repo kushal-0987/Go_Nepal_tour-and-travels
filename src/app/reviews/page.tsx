@@ -67,23 +67,25 @@ export default async function ReviewsPage() {
         eyebrow="Google Reviews"
         title="Verified Trekker Reviews"
         subtitle="Rated 4.9 / 5.0 across 420+ verified Google & TripAdvisor expedition reviews since 2001."
+        heroImage="/assets/everest_ebc.jpg"
       >
-        <div className="rounded-2xl bg-white border border-slate-200 p-6 shadow-sm mb-8 flex flex-wrap items-center justify-between gap-6">
-          <div className="flex items-center gap-4">
-            <div className="h-14 w-14 rounded-2xl bg-[#eef6f5] text-[#0f766e] grid place-items-center font-serif text-2xl font-bold">
+        {/* Open Rating Summary Band (No Box) */}
+        <div className="py-7 border-y border-slate-200/90 flex flex-wrap items-center justify-between gap-6">
+          <div className="flex items-center gap-5">
+            <div className="font-serif text-5xl font-bold text-[#0f766e]">
               4.9
             </div>
             <div>
-              <div className="flex items-center gap-1 text-amber-500 text-sm">
+              <div className="flex items-center gap-1.5 text-amber-500 text-base">
                 {"★★★★★"}
-                <span className="ml-2 text-xs font-bold uppercase tracking-wider text-[#0f766e]">
+                <span className="ml-1 text-xs font-extrabold uppercase tracking-wider text-[#0f766e]">
                   Google Verified Rating
                 </span>
               </div>
               <p className="text-sm font-bold text-[#0f1c2e] mt-0.5">
                 98% Summit &amp; High-Pass Success Rate
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-600">
                 14,500+ trekkers guided safely across Nepal Himalaya
               </p>
             </div>
@@ -91,29 +93,30 @@ export default async function ReviewsPage() {
 
           <Link
             href="/destinations"
-            className="rounded-full bg-[#0f766e] hover:bg-[#115e59] px-5 py-2.5 text-xs font-bold text-white transition-colors"
+            className="rounded-full bg-[#0f766e] hover:bg-[#115e59] px-6 py-2.5 text-xs font-bold text-white transition-colors"
           >
-            Explore Expeditions →
+            Explore Expeditions &rarr;
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        {/* Open 2-Column Editorial Review Stream (No Boxed Cards) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-10 pt-10">
           {items.map((rev) => (
             <article
               key={rev.id}
-              className="rounded-2xl bg-white border border-slate-200 p-6 shadow-sm flex flex-col justify-between gap-4"
+              className="border-t border-slate-200/90 pt-6 flex flex-col justify-between gap-4"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <span className="text-amber-500 text-sm font-bold">
                     {"★".repeat(Math.max(1, Math.min(5, rev.rating || 5)))}
                   </span>
-                  <span className="rounded-full bg-[#eef6f5] px-2.5 py-0.5 text-[11px] font-bold text-[#0f766e]">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#0f766e]">
                     {rev.tripName || "Himalayan Expedition"}
                   </span>
                 </div>
                 {rev.title && (
-                  <h2 className="text-base font-bold text-[#0f1c2e] mb-1.5">
+                  <h2 className="font-serif text-xl font-bold text-[#0f1c2e] mb-1.5">
                     {rev.title}
                   </h2>
                 )}
@@ -121,11 +124,9 @@ export default async function ReviewsPage() {
                   &ldquo;{rev.comment}&rdquo;
                 </p>
               </div>
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+              <div className="text-xs font-semibold text-slate-500">
                 <strong className="text-[#0f1c2e]">{rev.authorName}</strong>
-                <span className="text-slate-500">
-                  {rev.authorCountry || "Verified Google Reviewer"}
-                </span>
+                {rev.authorCountry ? ` · ${rev.authorCountry}` : ""}
               </div>
             </article>
           ))}
