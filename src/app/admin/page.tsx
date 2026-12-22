@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import prisma from "@/backend/lib/prisma";
 import { hasAdminPermission, requireAdmin } from "@/backend/lib/auth/guards";
+import { readAppearanceConfig } from "@/backend/lib/appearance-store";
 import AdminOverviewClient from "@/backend/admin/AdminOverviewClient";
 
 async function AdminOverviewGate() {
@@ -24,6 +25,7 @@ async function AdminOverviewGate() {
     subscribersActive,
     recentBookings,
     recentInquiries,
+    appearance,
   ] = await Promise.all([
     prisma.destinationCountry.count({ where: { isActive: true } }),
     prisma.destinationCountry.count(),
@@ -70,6 +72,7 @@ async function AdminOverviewGate() {
           },
         })
       : Promise.resolve([]),
+    readAppearanceConfig(),
   ]);
 
   return (
@@ -103,6 +106,11 @@ async function AdminOverviewGate() {
       recentInquiries={recentInquiries.map((inq) => ({
         ...inq,
         createdAt: inq.createdAt.toISOString(),
+      }))}
+      undoHistory={(appearance.history ?? []).map((h) => ({
+        id: h.id,
+        savedAt: h.savedAt,
+        label: h.label,
       }))}
     />
   );

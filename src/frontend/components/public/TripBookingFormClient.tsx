@@ -146,41 +146,41 @@ export default function TripBookingFormClient({
   }
 
   return (
-    <div className="rounded-3xl border border-slate-200/90 bg-white overflow-hidden shadow-[0_18px_46px_rgba(15,28,46,0.09)]">
-      {/* Top Dark-Navy Price Banner */}
-      <div className="bg-gradient-to-br from-[#0f1c2e] via-[#13293d] to-[#0f4c49] px-6 py-5 text-white">
+    <div className="rounded-3xl border border-[#0f766e]/20 bg-white overflow-hidden shadow-[0_14px_38px_rgba(15,28,46,0.08)]">
+      {/* Top Signature Light Alpine-Teal Price Banner (Matches Website Theme) */}
+      <div className="bg-gradient-to-br from-[#eaf4f2] via-[#f4f9f8] to-white border-b border-[#0f766e]/15 px-6 py-5 text-[#0f1c2e]">
         <div className="flex items-center justify-between gap-2 mb-3">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 border border-white/20 px-3 py-0.5 text-[11px] font-bold text-[#5eead4]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0f766e]/10 border border-[#0f766e]/25 px-3 py-0.5 text-[11px] font-bold text-[#0f766e]">
             &#9733; {badge || "Direct Operator"}
           </span>
           {groupMax ? (
-            <span className="text-[11px] font-semibold text-slate-300">
+            <span className="text-[11px] font-bold text-slate-500">
               Max {groupMax} Pax
             </span>
           ) : null}
         </div>
 
         <div className="flex items-baseline gap-2">
-          <span className="text-xs font-medium text-slate-300">From</span>
-          <strong className="text-4xl font-extrabold tracking-tight text-white">
+          <span className="text-xs font-semibold text-slate-500">From</span>
+          <strong className="text-4xl font-extrabold tracking-tight text-[#0f1c2e]">
             ${unitPriceUsd.toLocaleString("en-US")}
           </strong>
-          <span className="text-xs font-medium text-slate-300">
+          <span className="text-xs font-semibold text-slate-500">
             / person
           </span>
         </div>
 
         {(days || seasonLabel) && (
-          <div className="mt-3 pt-3 border-t border-white/15 flex items-center justify-between gap-3 text-[11.5px] text-slate-200">
+          <div className="mt-3 pt-3 border-t border-[#0f766e]/12 flex items-center justify-between gap-3 text-[11.5px] text-slate-600">
             {days ? (
-              <span className="font-semibold">
+              <span className="font-bold text-[#0f1c2e]">
                 {days} {days === 1 ? "Day" : "Days"} Itinerary
               </span>
             ) : (
               <span />
             )}
             {seasonLabel ? (
-              <span className="font-semibold text-[#5eead4] truncate">
+              <span className="inline-flex items-center rounded-full bg-[#fff4e8] border border-[#f7dec2] px-2.5 py-0.5 font-bold text-[#b45309] truncate">
                 Best: {seasonLabel}
               </span>
             ) : null}

@@ -79,6 +79,8 @@ export default function AdminBookingsClient({
 
   const canWriteBookings = permissions.includes("bookings:write");
   const canWriteCrm = permissions.includes("crm:write");
+  const pendingBookingsCount = bookings.filter((b) => b.status === "PENDING").length;
+  const newInquiriesCount = inquiries.filter((i) => i.status === "NEW").length;
 
   async function updateBooking(
     id: string,
@@ -94,6 +96,7 @@ export default function AdminBookingsClient({
         setBookings((prev) =>
           prev.map((b) => (b.id === id ? { ...b, ...patch } : b))
         );
+        window.dispatchEvent(new Event("admin:notifications-refresh"));
       }
     } finally {
       setSavingId(null);
@@ -111,6 +114,7 @@ export default function AdminBookingsClient({
         setInquiries((prev) =>
           prev.map((inq) => (inq.id === id ? { ...inq, ...patch } : inq))
         );
+        window.dispatchEvent(new Event("admin:notifications-refresh"));
       }
     } finally {
       setSavingId(null);
@@ -136,6 +140,12 @@ export default function AdminBookingsClient({
         >
           <CalendarClock className="h-4 w-4" />
           <span>Expedition Bookings ({bookings.length})</span>
+          {pendingBookingsCount > 0 && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+              <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
+              {pendingBookingsCount}
+            </span>
+          )}
         </button>
 
         <button
@@ -149,6 +159,12 @@ export default function AdminBookingsClient({
         >
           <Mail className="h-4 w-4" />
           <span>Custom Trek Inquiries ({inquiries.length})</span>
+          {newInquiriesCount > 0 && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+              <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
+              {newInquiriesCount}
+            </span>
+          )}
         </button>
       </div>
 
@@ -173,10 +189,23 @@ export default function AdminBookingsClient({
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {bookings.map((b) => (
-                    <tr key={b.id} className="hover:bg-slate-50/70">
+                    <tr
+                      key={b.id}
+                      className={
+                        b.status === "PENDING"
+                          ? "bg-rose-50/45 hover:bg-rose-50/70"
+                          : "hover:bg-slate-50/70"
+                      }
+                    >
                       <td className="px-4 py-3.5 align-top">
-                        <div className="font-mono text-xs font-bold text-[#0f766e]">
-                          {b.reference}
+                        <div className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-[#0f766e]">
+                          {b.status === "PENDING" && (
+                            <span
+                              title="New pending booking"
+                              className="h-2.5 w-2.5 rounded-full bg-rose-500 animate-pulse shrink-0"
+                            />
+                          )}
+                          <span>{b.reference}</span>
                         </div>
                         <div className="text-xs text-slate-400 mt-0.5">
                           {new Date(b.createdAt).toLocaleDateString()}
@@ -277,10 +306,23 @@ export default function AdminBookingsClient({
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {inquiries.map((inq) => (
-                    <tr key={inq.id} className="hover:bg-slate-50/70">
+                    <tr
+                      key={inq.id}
+                      className={
+                        inq.status === "NEW"
+                          ? "bg-rose-50/45 hover:bg-rose-50/70"
+                          : "hover:bg-slate-50/70"
+                      }
+                    >
                       <td className="px-4 py-3.5 align-top">
-                        <div className="font-mono text-xs font-bold text-[#0f766e]">
-                          {inq.reference}
+                        <div className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-[#0f766e]">
+                          {inq.status === "NEW" && (
+                            <span
+                              title="New inquiry arrived"
+                              className="h-2.5 w-2.5 rounded-full bg-rose-500 animate-pulse shrink-0"
+                            />
+                          )}
+                          <span>{inq.reference}</span>
                         </div>
                         <div className="text-xs text-slate-400 mt-0.5">
                           {new Date(inq.createdAt).toLocaleDateString()}

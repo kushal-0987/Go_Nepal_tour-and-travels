@@ -10,6 +10,10 @@ export default function ItineraryTimeline({
 }) {
   // Collapsed by default on mobile (<768px); Day 01 expanded on desktop
   const [openDays, setOpenDays] = useState<Record<string, boolean>>({});
+  const [lightbox, setLightbox] = useState<{
+    src: string;
+    caption: string;
+  } | null>(null);
 
   useEffect(() => {
     if (typeof window !== "undefined" && window.innerWidth >= 768) {
@@ -168,12 +172,85 @@ export default function ItineraryTimeline({
                       </strong>
                     </div>
                   </div>
+
+                  {/* Admin-uploaded Day Photo with View Lightbox */}
+                  {day.image && (
+                    <div className="relative w-full max-w-[380px] overflow-hidden rounded-2xl border border-slate-200/80 shadow-xs mt-2">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={day.image}
+                        alt={`Day ${day.dayNumber}: ${day.title}`}
+                        className="h-[210px] w-full object-cover"
+                        loading="lazy"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setLightbox({
+                            src: day.image!,
+                            caption: `${route.code} — Day ${day.dayNumber}: ${day.title}`,
+                          })
+                        }
+                        className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-lg bg-slate-950/75 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-xs hover:bg-[#0f766e] transition-colors cursor-pointer"
+                      >
+                        <svg
+                          className="h-3.5 w-3.5"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M15 3h6v6" />
+                          <path d="M9 21H3v-6" />
+                          <path d="M21 3l-7 7" />
+                          <path d="M3 21l7-7" />
+                        </svg>
+                        View
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
           );
         })}
       </div>
+
+      {/* Lightbox Modal */}
+      {lightbox && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setLightbox(null)}
+        >
+          <div
+            className="relative max-w-4xl w-full overflow-hidden rounded-2xl bg-[#0f1c2e] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setLightbox(null)}
+              aria-label="Close image preview"
+              className="absolute right-3 top-3 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full bg-slate-950/70 text-white hover:bg-[#0f766e] transition-colors cursor-pointer"
+            >
+              &#x2715;
+            </button>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={lightbox.src}
+              alt={lightbox.caption}
+              className="max-h-[75vh] w-full object-contain bg-black"
+            />
+            <div className="px-5 py-3 text-xs sm:text-sm font-semibold text-white/90">
+              {lightbox.caption}
+            </div>
+          </div>
+        </div>
+      )}
 
       <p className="text-xs text-slate-500 italic leading-relaxed">
         {route.itineraryFootnote}

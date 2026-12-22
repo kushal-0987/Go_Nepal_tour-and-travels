@@ -11,6 +11,7 @@ export interface KailashItineraryDay {
   accommodationLocation: string;
   accommodationDetail: string;
   programme: string;
+  image?: string | null;
 }
 
 export interface KailashDepartureBatch {

@@ -6,6 +6,7 @@ import {
   getOtherKailashRoutes,
 } from "@/backend/data/kailash-mansarovar";
 import { getSiteSettings } from "@/backend/lib/data";
+import { prisma } from "@/backend/lib/prisma";
 import PublicSubpageShell from "@/frontend/components/public/PublicSubpageShell";
 import KailashRoutePageClient from "@/frontend/components/kailash/KailashRoutePageClient";
 
@@ -39,10 +40,41 @@ export default async function KailashIndividualRoutePage({
   const otherRoutes = getOtherKailashRoutes(route.slug);
   const settings = await getSiteSettings();
 
+  // Merge any admin-uploaded itinerary day photos from PostgreSQL
+  let hydratedRoute = route;
+  try {
+    const dbTrip = await prisma.trip.findUnique({
+      where: { slug: route.slug },
+      include: {
+        itinerary: {
+          orderBy: { dayOrder: "asc" },
+          select: { dayOrder: true, image: true },
+        },
+      },
+    });
+    if (dbTrip && dbTrip.itinerary.length > 0) {
+      const imageByIdx = new Map<number, string>();
+      dbTrip.itinerary.forEach((d, idx) => {
+        if (d.image && d.image.trim()) {
+          imageByIdx.set(idx, d.image.trim());
+        }
+      });
+      hydratedRoute = {
+        ...route,
+        itinerary: route.itinerary.map((day, idx) => ({
+          ...day,
+          image: imageByIdx.get(idx) ?? day.image ?? null,
+        })),
+      };
+    }
+  } catch {
+    // Keep static Kailash route data cleanly if DB lookup fails
+  }
+
   return (
     <PublicSubpageShell>
       <KailashRoutePageClient
-        route={route}
+        route={hydratedRoute}
         otherRoutes={otherRoutes}
         settings={settings}
       />

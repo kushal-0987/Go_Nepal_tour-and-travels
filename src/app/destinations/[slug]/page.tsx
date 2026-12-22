@@ -230,13 +230,14 @@ export default async function TripDetailPage({
               {trip.badge || "Most Popular Trek"}
             </span>
 
-            {/* Bold Serif Headline with Crisp Modern Sans Numbers Only */}
-            <h1 className="font-serif text-4xl sm:text-[3.1rem] font-bold leading-[1.06] text-[#0f1c2e]">
-              {renderModernNumbers(trip.name)} &ndash;{" "}
-              <span className="font-sans font-bold tracking-tight tabular-nums text-[0.88em]">
-                {trip.days}
-              </span>{" "}
-              {trip.days === 1 ? "Day" : "Days"}
+            {/* Refined Bold Display Headline (avoids duplicate "– X Days") */}
+            <h1 className="font-sans text-4xl sm:text-[3.15rem] font-extrabold tracking-[-0.035em] leading-[1.06] text-[#0f1c2e]">
+              {renderModernNumbers(
+                trip.name.replace(/\s*[–—-]\s*\d+\s*Days?\s*$/i, "")
+              )}{" "}
+              <span className="font-semibold text-slate-500">
+                &ndash; {trip.days} {trip.days === 1 ? "Day" : "Days"}
+              </span>
             </h1>
 
             {/* Short Horizontal Accent Rule (exact reference pattern) */}
@@ -247,10 +248,10 @@ export default async function TripDetailPage({
               {trip.tagline}
             </p>
 
-            {/* 3 Inline Telemetry Items with Colorful Filled Circular Icons */}
+            {/* 3 Inline Telemetry Items with Clean Neutral Monochrome Icons */}
             <div className="mt-7 flex flex-wrap items-center gap-6 sm:gap-8">
               <div className="flex items-center gap-3">
-                <span className="h-11 w-11 rounded-full bg-indigo-500 text-white shadow-sm grid place-items-center shrink-0">
+                <span className="h-11 w-11 rounded-full bg-slate-100 border border-slate-200/90 text-[#0f1c2e] grid place-items-center shrink-0">
                   <svg
                     width="19"
                     height="19"
@@ -273,7 +274,7 @@ export default async function TripDetailPage({
               </div>
 
               <div className="flex items-center gap-3">
-                <span className="h-11 w-11 rounded-full bg-amber-500 text-white shadow-sm grid place-items-center shrink-0">
+                <span className="h-11 w-11 rounded-full bg-slate-100 border border-slate-200/90 text-[#0f1c2e] grid place-items-center shrink-0">
                   <svg
                     width="18"
                     height="18"
@@ -297,7 +298,7 @@ export default async function TripDetailPage({
               </div>
 
               <div className="flex items-center gap-3">
-                <span className="h-11 w-11 rounded-full bg-rose-500 text-white shadow-sm grid place-items-center shrink-0">
+                <span className="h-11 w-11 rounded-full bg-slate-100 border border-slate-200/90 text-[#0f1c2e] grid place-items-center shrink-0">
                   <svg
                     width="18"
                     height="18"

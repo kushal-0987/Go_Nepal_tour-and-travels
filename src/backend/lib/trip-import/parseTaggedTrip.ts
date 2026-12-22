@@ -22,6 +22,7 @@ export interface ParsedCustomSection { title: string; content: string; style: st
 export interface ParsedItineraryDay {
   dayLabel: string; title: string; altitude: string; note: string;
   meals: string; accommodation: string; distanceKm: string; durationHrs: string; transport: string;
+  image?: string; guideLabel?: string; guideUrl?: string;
 }
 export interface ParsedFaq { question: string; answer: string; }
 export interface ParsedPriceTier { minGroup: string; maxGroup: string; label: string; price: string; priceUsd: string; }
@@ -44,6 +45,8 @@ export interface ParsedTrip {
   customSections: ParsedCustomSection[]; priceTiers: ParsedPriceTier[];
   departures: ParsedDeparture[]; faqs: ParsedFaq[]; reviews: ParsedReview[];
   metaTitle: string; metaDescription: string; metaKeywords: string[]; focusKeyword: string; badge: string;
+  heroImage?: string;
+  gallery?: string[];
 }
 
 export interface ParseResult {
