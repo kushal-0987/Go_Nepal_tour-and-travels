@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   POPULAR_TRANSPORT_ROUTES,
   TRANSPORT_SERVICES,
@@ -9,9 +9,18 @@ import {
   getActiveVehicleCategories,
   type VehicleCategorySlug,
 } from "@/backend/data/vehicles";
+import type { RateVehicleCode } from "@/backend/lib/vehicle-rates/constants";
+import type {
+  PublicRateServiceDTO,
+  PublicVehicleRatesPayload,
+} from "@/backend/lib/vehicle-rates/publicData";
 import type { SiteSettingDTO } from "@/backend/lib/types";
 import TripFaqAccordionClient from "@/frontend/components/public/TripFaqAccordionClient";
 import TripScrollRailClient from "@/frontend/components/public/TripScrollRailClient";
+import RouteFareFinderClient, {
+  formatVehicleFare,
+  type RateEnquirySelection,
+} from "./RouteFareFinderClient";
 
 const RENTAL_FAQS = [
   {
@@ -24,7 +33,7 @@ const RENTAL_FAQS = [
     id: "vr-q2",
     question: "How do I receive an exact price quote?",
     answer:
-      "Fill in your pickup location, destination (or custom route), date, passenger count, and luggage details in the search/enquiry form above. Our Kathmandu transport desk replies with an itemized written quotation clearly listing whether fuel, tolls, and driver expenses are included.",
+      "Browse standard route options in the Route & Fare Finder above or fill in your pickup location, destination, travel date, passenger count, and contact details in the enquiry form. Our Kathmandu transport desk replies with an itemized written quotation clearly listing inclusions.",
   },
   {
     id: "vr-q3",
@@ -34,11 +43,28 @@ const RENTAL_FAQS = [
   },
   {
     id: "vr-q4",
-    question: "Can we enter a custom multi-stop route?",
+    question: "Can we enter a custom one-way or multi-stop route?",
     answer:
-      "Yes. Select Multi-Stop in the search form and enter any custom pickup, intermediate stops, and drop-off points anywhere in Nepal.",
+      "Yes. Select One-Way or Multi-Stop in the booking form and enter any custom pickup, intermediate stops, and drop-off points anywhere in Nepal for a tailored quotation.",
   },
 ];
+
+const CATEGORY_SLUG_TO_RATE_CODE: Record<string, RateVehicleCode | null> = {
+  "standard-car": "CAR",
+  "van-hiace": "HIACE",
+  "coaster-minibus": "COASTER",
+  "tourist-bus": "BUS",
+  "4wd-jeep-suv": null, // Scorpio -> always Request a Quote
+  "premium-suv": null, // Prado -> always Request a Quote
+};
+
+const RATE_CODE_TO_CATEGORY_SLUG: Record<RateVehicleCode, VehicleCategorySlug> = {
+  CAR: "standard-car",
+  VAN: "van-hiace",
+  HIACE: "van-hiace",
+  COASTER: "coaster-minibus",
+  BUS: "tourist-bus",
+};
 
 export default function VehicleRentalCatalogClient({
   settings,
@@ -47,7 +73,53 @@ export default function VehicleRentalCatalogClient({
 }) {
   const activeCategories = useMemo(() => getActiveVehicleCategories(), []);
 
-  // Search / Quote Form State
+  // Rate Finder Data State
+  const [ratesData, setRatesData] = useState<PublicVehicleRatesPayload | null>(
+    null
+  );
+  const [ratesLoading, setRatesLoading] = useState<boolean>(true);
+  const [ratesError, setRatesError] = useState<string | null>(null);
+  const [finderVehicleOverride, setFinderVehicleOverride] = useState<
+    RateVehicleCode | "ALL" | null
+  >(null);
+
+  const loadVehicleRates = useCallback(async () => {
+    setRatesLoading(true);
+    setRatesError(null);
+    try {
+      const res = await fetch("/api/vehicle-rates", { cache: "no-store" });
+      const json = (await res.json()) as PublicVehicleRatesPayload & {
+        ok?: boolean;
+        error?: string;
+      };
+      if (!res.ok || !json.ok) {
+        throw new Error(json.error || "Failed to load vehicle rates.");
+      }
+      setRatesData({
+        settings: json.settings,
+        vehicleTypes: json.vehicleTypes,
+        categories: json.categories,
+        dayReturnRegions: json.dayReturnRegions,
+        services: json.services,
+      });
+    } catch (err) {
+      setRatesError(
+        err instanceof Error
+          ? err.message
+          : "Unable to load routes right now. Please try again."
+      );
+    } finally {
+      setRatesLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadVehicleRates();
+  }, [loadVehicleRates]);
+
+  // Booking / Quote Form State
+  const [customerName, setCustomerName] = useState("");
+  const [customerContact, setCustomerContact] = useState("");
   const [pickup, setPickup] = useState("Kathmandu");
   const [dropoff, setDropoff] = useState("");
   const [pickupDate, setPickupDate] = useState("");
@@ -59,11 +131,18 @@ export default function VehicleRentalCatalogClient({
     "One-Way" | "Round Trip" | "Multi-Stop"
   >("One-Way");
   const [preferredCategory, setPreferredCategory] = useState<string>("all");
+  const [selectedRateService, setSelectedRateService] =
+    useState<PublicRateServiceDTO | null>(null);
+  const [selectedVehicleLabel, setSelectedVehicleLabel] = useState<string>("");
+  const [prefilledFareText, setPrefilledFareText] = useState<string | null>(
+    null
+  );
   const [requirements, setRequirements] = useState("");
   const [quoteSent, setQuoteSent] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const [sendingQuote, setSendingQuote] = useState(false);
 
-  // Filter State
+  // Fleet Filter State
   const [catFilter, setCatFilter] = useState<"all" | VehicleCategorySlug>("all");
   const [driveFilter, setDriveFilter] = useState<"all" | "4WD" | "2WD">("all");
   const [minSeats, setMinSeats] = useState<number>(1);
@@ -82,122 +161,402 @@ export default function VehicleRentalCatalogClient({
     .replace(/^\+/, "");
   const contactEmail = settings.contactEmail || "info@gonepalexpedition.com";
 
+  // Section 7 rule: A same-day round trip that matches a Day Return row may show that fare.
+  // One-Way, Multi-Stop, Scorpio/Prado, and unlisted places -> custom quote (never halve a Day Return fare).
+  const liveBookingMatch = useMemo(() => {
+    if (!ratesData) return null;
+    const isScorpioOrPrado =
+      preferredCategory === "4wd-jeep-suv" ||
+      preferredCategory === "premium-suv";
+
+    if (isScorpioOrPrado) {
+      return {
+        kind: "custom" as const,
+        note: "4WD Scorpio Jeep & Land Cruiser Prado are always quoted individually for your route.",
+      };
+    }
+
+    if (journeyType === "One-Way" || journeyType === "Multi-Stop") {
+      if (!dropoff.trim()) return null;
+      return {
+        kind: "custom" as const,
+        note: `${journeyType} journeys receive a custom written quote (Day Return fares are never halved).`,
+      };
+    }
+
+    // Round Trip: check if same-day (!returnDate || returnDate === pickupDate)
+    const isSameDay = !returnDate || !pickupDate || returnDate === pickupDate;
+    if (!isSameDay) {
+      return {
+        kind: "custom" as const,
+        note: "Overnight / multi-day round trips include driver stay and receive a custom quotation.",
+      };
+    }
+
+    // Check explicit selected service first, or match Day Return row
+    let matchedDayReturn: PublicRateServiceDTO | null = null;
+    if (
+      selectedRateService &&
+      selectedRateService.categorySlug === "day-return-trips"
+    ) {
+      matchedDayReturn = selectedRateService;
+    } else if (dropoff.trim().length >= 3) {
+      const pNorm = pickup.trim().toLowerCase();
+      const dNorm = dropoff.trim().toLowerCase();
+      matchedDayReturn =
+        ratesData.services.find((s) => {
+          if (s.categorySlug !== "day-return-trips") return false;
+          const dn = s.displayName.toLowerCase();
+          if (dn === dNorm) return true;
+          if (pNorm && dn === `${pNorm} to ${dNorm} day return`) return true;
+          if (pNorm && dn === `${pNorm} - ${dNorm} day return`) return true;
+          return false;
+        }) ?? null;
+    }
+
+    if (!matchedDayReturn) {
+      if (!dropoff.trim()) return null;
+      return {
+        kind: "custom" as const,
+        note: "Custom or unlisted route — our Kathmandu transport desk will prepare a tailored quote.",
+      };
+    }
+
+    const mappedCode =
+      preferredCategory !== "all"
+        ? CATEGORY_SLUG_TO_RATE_CODE[preferredCategory] ?? null
+        : "CAR";
+
+    const fareStr =
+      mappedCode && ratesData.settings.pricesVisible
+        ? formatVehicleFare(
+            matchedDayReturn.fares?.[mappedCode],
+            ratesData.settings.pricesVisible,
+            ratesData.settings.currencyLabel
+          )
+        : "Request a Quote";
+
+    return {
+      kind: "matched" as const,
+      service: matchedDayReturn,
+      vehicleCode: mappedCode,
+      fareText: fareStr,
+    };
+  }, [
+    ratesData,
+    preferredCategory,
+    journeyType,
+    dropoff,
+    pickup,
+    pickupDate,
+    returnDate,
+    selectedRateService,
+  ]);
+
+  function handleFinderEnquire(selection: RateEnquirySelection) {
+    const { service, vehicleCode, vehicleLabel, formattedFare } = selection;
+    setSelectedRateService(service);
+    setSelectedVehicleLabel(vehicleLabel);
+    setPrefilledFareText(formattedFare);
+    setDropoff(service.displayName);
+
+    if (
+      service.categorySlug === "day-return-trips" ||
+      service.categorySlug === "multi-day-tours"
+    ) {
+      setJourneyType("Round Trip");
+    } else {
+      setJourneyType("One-Way");
+    }
+
+    if (vehicleCode !== "ALL") {
+      setPreferredCategory(RATE_CODE_TO_CATEGORY_SLUG[vehicleCode]);
+    }
+
+    setQuoteSent(null);
+    setFormError(null);
+    document
+      .getElementById("vehicle-search")
+      ?.scrollIntoView({ behavior: "smooth" });
+  }
+
+  function handleRequestCustomQuoteFromFinder(query: string) {
+    setSelectedRateService(null);
+    setSelectedVehicleLabel("");
+    setPrefilledFareText(null);
+    if (query) {
+      setDropoff(query);
+    }
+    setQuoteSent(null);
+    setFormError(null);
+    document
+      .getElementById("vehicle-search")
+      ?.scrollIntoView({ behavior: "smooth" });
+  }
+
+  // Build pre-filled WhatsApp URL with route, vehicle, and fare (ONLY if visible)
+  const prefilledWhatsAppUrl = useMemo(() => {
+    if (!cleanWa) return null;
+    const routePart = selectedRateService
+      ? selectedRateService.displayName
+      : dropoff.trim()
+      ? `${pickup || "Kathmandu"} → ${dropoff.trim()} (${journeyType})`
+      : "Vehicle Rental in Nepal";
+
+    const chosenCatLabel =
+      selectedVehicleLabel ||
+      (preferredCategory !== "all"
+        ? activeCategories.find((c) => c.slug === preferredCategory)?.label ??
+          preferredCategory
+        : "Any Suitable Vehicle");
+
+    const lines = [
+      "Namaste Go Nepal Expedition! I would like to enquire about vehicle rental:",
+      `• Route / Service: ${routePart}`,
+      `• Vehicle: ${chosenCatLabel}`,
+    ];
+
+    if (ratesData?.settings.pricesVisible && prefilledFareText) {
+      lines.push(`• Listed Fare: ${prefilledFareText}`);
+    } else if (
+      ratesData?.settings.pricesVisible &&
+      liveBookingMatch?.kind === "matched" &&
+      liveBookingMatch.fareText !== "Request a Quote"
+    ) {
+      lines.push(`• Listed Day-Return Fare: ${liveBookingMatch.fareText}`);
+    }
+
+    if (pickupDate) {
+      lines.push(`• Travel Date: ${pickupDate}`);
+    }
+    if (passengers) {
+      lines.push(`• Passengers: ${passengers}`);
+    }
+
+    return `https://wa.me/${cleanWa}?text=${encodeURIComponent(lines.join("\n"))}`;
+  }, [
+    cleanWa,
+    selectedRateService,
+    dropoff,
+    pickup,
+    journeyType,
+    selectedVehicleLabel,
+    preferredCategory,
+    activeCategories,
+    ratesData?.settings.pricesVisible,
+    prefilledFareText,
+    liveBookingMatch,
+    pickupDate,
+    passengers,
+  ]);
+
+  // Airport starting rate for linked fleet cards when pricesVisible is true (never Scorpio/Prado)
+  const airportTransferByVehicle = useMemo(() => {
+    const map: Partial<Record<RateVehicleCode, string>> = {};
+    if (!ratesData || !ratesData.settings.pricesVisible) return map;
+    const airportSvc = ratesData.services.find(
+      (s) =>
+        s.categorySlug === "airport-other-charges" &&
+        s.displayName.toLowerCase().includes("airport arrival")
+    );
+    if (!airportSvc || !airportSvc.fares) return map;
+    for (const vt of ratesData.vehicleTypes) {
+      const amt = airportSvc.fares[vt.code];
+      if (typeof amt === "number") {
+        map[vt.code] = formatVehicleFare(
+          amt,
+          true,
+          ratesData.settings.currencyLabel
+        );
+      }
+    }
+    return map;
+  }, [ratesData]);
+
   async function handleSearchSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setFormError(null);
+
     if (preferredCategory !== "all") {
       setCatFilter(preferredCategory as VehicleCategorySlug);
     }
     setMinSeats(passengers);
 
-    const fleetEl = document.getElementById("available-fleet");
-    if (fleetEl) {
-      fleetEl.scrollIntoView({ behavior: "smooth" });
+    // If user typed destination or selected a service, submit enquiry if contact info provided
+    const trimmedName = customerName.trim();
+    const trimmedContact = customerContact.trim();
+    const trimmedDropoff = dropoff.trim();
+
+    if (!trimmedDropoff && !selectedRateService) {
+      document
+        .getElementById("route-fare-finder")
+        ?.scrollIntoView({ behavior: "smooth" });
+      return;
     }
 
-    if (dropoff.trim()) {
-      setSendingQuote(true);
-      try {
-        const res = await fetch("/api/inquiries", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            type: "CUSTOM_TRIP",
-            fullName: "Vehicle Rental Enquiry",
-            email: contactEmail,
-            interest: "Vehicle Rental Quote",
-            routeName: `${pickup} → ${dropoff} (${journeyType})`,
-            preferredDate: pickupDate || null,
-            groupSize: passengers,
-            message: [
-              `Journey: ${journeyType}`,
-              `Pickup: ${pickup} on ${pickupDate || "Flexible"} at ${pickupTime}`,
-              returnDate ? `Return: ${returnDate}` : "",
-              `Category: ${preferredCategory}`,
-              luggage ? `Luggage: ${luggage}` : "",
-              requirements ? `Notes: ${requirements}` : "",
-            ]
-              .filter(Boolean)
-              .join(" | "),
-            sourcePage: "/vehicle-rental",
-          }),
-        });
-        const json = (await res.json()) as { ok?: boolean; reference?: string };
-        if (res.ok && json.ok) {
-          setQuoteSent(json.reference || "Logged");
-        }
-      } catch {
-        // Keep filtering functional even if inquiry logging fails offline
-      } finally {
-        setSendingQuote(false);
+    if (!trimmedName || !trimmedContact) {
+      setFormError(
+        "Please enter your name and email or phone/WhatsApp number to submit your quote request."
+      );
+      return;
+    }
+
+    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedContact);
+    const chosenVehicleText =
+      selectedVehicleLabel ||
+      (preferredCategory !== "all"
+        ? activeCategories.find((c) => c.slug === preferredCategory)?.label ??
+          preferredCategory
+        : "Any Suitable Vehicle");
+
+    setSendingQuote(true);
+    try {
+      const res = await fetch("/api/inquiries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "CUSTOM_TRIP",
+          fullName: trimmedName,
+          email: isEmail ? trimmedContact : null,
+          phone: isEmail ? null : trimmedContact,
+          whatsapp: isEmail ? null : trimmedContact,
+          interest: "Vehicle Rental Quote",
+          routeName: selectedRateService
+            ? selectedRateService.displayName
+            : `${pickup} → ${trimmedDropoff} (${journeyType})`,
+          rateServiceId: selectedRateService?.id ?? liveBookingMatch?.service?.id ?? null,
+          vehicleLabel: chosenVehicleText,
+          preferredDate: pickupDate || null,
+          groupSize: passengers,
+          message: [
+            `Journey: ${journeyType}`,
+            selectedRateService
+              ? `Selected Service: ${selectedRateService.displayName}`
+              : `Pickup: ${pickup} → Drop-off: ${trimmedDropoff}`,
+            `Date: ${pickupDate || "Flexible"} at ${pickupTime}`,
+            returnDate ? `Return: ${returnDate}` : "",
+            `Vehicle: ${chosenVehicleText}`,
+            ratesData?.settings.pricesVisible && prefilledFareText
+              ? `Listed Fare: ${prefilledFareText}`
+              : "",
+            luggage ? `Luggage: ${luggage}` : "",
+            requirements ? `Notes: ${requirements}` : "",
+          ]
+            .filter(Boolean)
+            .join(" | "),
+          sourcePage: "/vehicle-rental",
+        }),
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        reference?: string;
+        error?: string;
+      };
+      if (res.ok && json.ok) {
+        setQuoteSent(json.reference || "Logged");
+      } else {
+        setFormError(json.error || "Could not submit enquiry right now.");
       }
+    } catch {
+      setFormError("Network error submitting enquiry. You can also message us on WhatsApp below.");
+    } finally {
+      setSendingQuote(false);
     }
   }
 
   return (
-    <div className="bg-[#f4f7f9] pb-16">
-      {/* 1. HERO SECTION */}
-      <section className="relative min-h-[420px] sm:min-h-[470px] flex items-center overflow-hidden bg-white border-b border-slate-200/80">
+    <div className="bg-[#f4f7f9] pb-16 overflow-x-hidden">
+      {/* 1. HERO SECTION (HIGH-RES RIGHT-ANCHORED PHOTO + SMOOTH #f5f6f0 FADE) */}
+      <section className="relative min-h-[360px] sm:min-h-[430px] flex items-center overflow-hidden bg-[#f5f6f0] border-b border-slate-200/80">
+        {/* High-res vehicle photo anchored to the right so it stays crisp and unstretched */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/assets/vehicle-land-cruiser-prado.jpg"
-          alt="Toyota Land Cruiser Prado on Himalayan mountain road"
-          className="absolute inset-0 h-full w-full object-cover object-[76%_center]"
+          src="/assets/vehicle-rental-hero-hd.jpg"
+          alt="Toyota Hiace and Land Cruiser Prado on a Himalayan mountain highway in Nepal"
+          className="hidden sm:block absolute inset-y-0 right-0 w-[62%] h-full object-cover object-center"
         />
+
+        {/* Subtle topographic contour lines on the left cream area */}
         <div
-          className="absolute inset-0 pointer-events-none"
+          aria-hidden="true"
+          className="absolute inset-y-0 left-0 w-1/2 pointer-events-none opacity-[0.07]"
           style={{
-            background:
-              "linear-gradient(90deg, #ffffff 0%, #ffffff 38%, rgba(255,255,255,0.92) 47%, rgba(255,255,255,0.35) 56%, rgba(255,255,255,0) 64%)",
-          }}
-        />
-        <div
-          className="absolute inset-0 pointer-events-none sm:hidden"
-          style={{
-            background:
-              "linear-gradient(180deg, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.84) 70%, rgba(255,255,255,0.45) 100%)",
+            backgroundImage: "url(/assets/topo-map.jpg)",
+            backgroundSize: "cover",
+            backgroundPosition: "center",
           }}
         />
 
-        <div className="relative z-10 mx-auto w-full max-w-[1320px] px-6 py-12 sm:py-16">
-          <div className="max-w-[540px]">
-            <nav
-              aria-label="Breadcrumb"
-              className="flex items-center gap-2 text-xs font-semibold text-slate-600 mb-4"
-            >
-              <Link href="/" className="hover:text-[#0f766e]">
-                Home
-              </Link>
-              <span className="text-slate-400">&rsaquo;</span>
-              <span className="font-bold text-[#0f1c2e]">Vehicle Rental</span>
-            </nav>
+        {/* Smooth solid-cream (#f5f6f0) fade covering the left 44% and feathering cleanly into the photo */}
+        <div
+          className="hidden sm:block absolute inset-0 pointer-events-none"
+          style={{
+            background:
+              "linear-gradient(90deg, #f5f6f0 0%, #f5f6f0 42%, rgba(245,246,240,0.94) 48%, rgba(245,246,240,0.35) 58%, rgba(245,246,240,0) 68%)",
+          }}
+        />
 
-            <span className="inline-flex items-center gap-2 rounded-full bg-[#e6f4f1] px-3.5 py-1.5 text-xs font-bold text-[#0f766e] mb-4">
-              Chauffeur-Driven Nepal Fleet
-            </span>
+        <div className="relative z-10 mx-auto w-full max-w-[1320px] px-4 sm:px-6 lg:pl-14 lg:pr-8 py-11 sm:py-14">
+          <div className="max-w-[540px] space-y-4">
+            <div className="flex items-center gap-3">
+              <span className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0f766e]">
+                Private Transportation &bull; Nepal
+              </span>
+              <span className="h-px w-12 bg-slate-300" />
+            </div>
 
-            <h1 className="font-serif text-4xl sm:text-[3.15rem] font-bold leading-[1.06] text-[#0f1c2e]">
-              Vehicle Rental in Nepal
+            <h1 className="font-serif text-3xl sm:text-[3rem] lg:text-[3.35rem] font-bold leading-[1.06] text-[#0f1c2e] tracking-tight">
+              Your Journey.
+              <br />
+              Your Vehicle. Your Nepal.
             </h1>
-            <div className="h-[2.5px] w-14 rounded-full bg-[#0f766e]/70 my-4" />
-            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-              Explore Nepal with comfortable and reliable transportation. Choose
-              from suitable vehicles for airport transfers, city sightseeing,
-              Nepal tours and mountain journeys.
+
+            <p className="text-sm sm:text-[15px] text-slate-600 leading-relaxed max-w-[440px]">
+              From airport pickups to remote Himalayan trailheads, find the
+              right vehicle for every road ahead.
             </p>
 
-            <div className="mt-6 flex flex-wrap gap-3">
+            <div className="pt-1 flex flex-wrap items-center gap-3">
               <a
-                href="#vehicle-search"
-                className="rounded-full bg-[#0f766e] hover:bg-[#0d5c56] px-6 py-2.5 text-xs sm:text-sm font-bold text-white transition-colors"
+                href="#route-fare-finder"
+                className="rounded-full bg-[#0f766e] hover:bg-[#115e59] px-6 py-2.5 text-xs sm:text-sm font-bold text-white shadow-xs transition-colors"
               >
-                Find Vehicles &darr;
+                Find Routes &amp; Fares &rarr;
               </a>
               <a
                 href="#available-fleet"
-                className="rounded-full border border-slate-300 bg-white hover:border-[#0f766e] px-6 py-2.5 text-xs sm:text-sm font-bold text-[#0f1c2e] transition-colors"
+                className="inline-flex items-center gap-2 rounded-full border border-[#0f766e]/40 bg-white/85 hover:border-[#0f766e] hover:text-[#0f766e] px-5 py-2.5 text-xs sm:text-sm font-bold text-[#0f1c2e] transition-colors"
               >
-                Browse Fleet ({VEHICLES.length})
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                  className="text-[#0f1c2e]"
+                >
+                  <path d="M3 17v-5l2-5h14l2 5v5M3 12h18M3 17h18M6 17v2M18 17v2" />
+                </svg>
+                Browse Fleet
               </a>
+            </div>
+
+            <div className="pt-0.5 flex items-center gap-2 text-xs font-medium text-slate-600">
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-hidden="true"
+                className="text-[#0f766e]"
+              >
+                <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm-1.2 13.5l-3.3-3.3 1.4-1.4 1.9 1.9 4.5-4.5 1.4 1.4-5.9 5.9z" />
+              </svg>
+              <span>Safe &bull; Reliable &bull; Comfortable</span>
             </div>
           </div>
         </div>
@@ -205,30 +564,89 @@ export default function VehicleRentalCatalogClient({
 
       <TripScrollRailClient
         tabs={[
-          { id: "vehicle-search", label: "Search & Quote" },
+          { id: "route-fare-finder", label: "Route & Fare Finder" },
+          { id: "vehicle-search", label: "Booking Form" },
           { id: "available-fleet", label: "Fleet" },
           { id: "transport-services", label: "Services" },
-          { id: "popular-routes", label: "Routes" },
+          { id: "popular-routes", label: "Destinations" },
           { id: "why-transport", label: "Why & How" },
           { id: "rental-faqs", label: "FAQs" },
         ]}
       />
 
-      <div className="mx-auto max-w-[1320px] px-4 sm:px-6 space-y-14 pt-10 pb-14">
-        {/* 2. VEHICLE SEARCH & ENQUIRY FORM (CENTERED VERTICAL CARD BOX) */}
+      <div className="mx-auto max-w-[1320px] px-3.5 sm:px-6 lg:pl-14 lg:pr-8 space-y-14 pt-7 pb-14">
+        {/* 2. ROUTE & FARE FINDER */}
+        <RouteFareFinderClient
+          externalData={ratesData}
+          loading={ratesLoading}
+          error={ratesError}
+          onRetry={loadVehicleRates}
+          selectedVehicleOverride={finderVehicleOverride}
+          onEnquire={handleFinderEnquire}
+          onRequestCustomQuote={handleRequestCustomQuoteFromFinder}
+          whatsappNumber={cleanWa}
+        />
+
+        {/* 3. VEHICLE BOOKING & ENQUIRY FORM */}
         <section
           id="vehicle-search"
           className="scroll-mt-28 pb-10 border-b border-slate-200/80"
         >
-          <div className="mx-auto max-w-[620px] rounded-3xl bg-white border border-slate-200/90 p-6 sm:p-9 shadow-lg space-y-5">
+          <div className="mx-auto max-w-[640px] rounded-3xl bg-white border border-slate-200/90 p-5 sm:p-9 shadow-lg space-y-5">
             <div className="text-center">
               <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#d97724]">
                 Match Your Route &amp; Group
               </span>
-              <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[#0f1c2e] mt-1">
+              <h2 className="font-serif text-2xl sm:text-4xl font-bold text-[#0f1c2e] mt-1">
                 Search Vehicles or Request a Quote
               </h2>
             </div>
+
+            {selectedRateService && (
+              <div className="rounded-2xl bg-[#e6f4f1] border border-[#99f6e4] px-4 py-3 text-xs space-y-1">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <span className="font-extrabold uppercase tracking-wider text-[#0f766e] text-[10.5px]">
+                      Selected from Route &amp; Fare Finder
+                    </span>
+                    <div className="font-bold text-[#0f1c2e] text-sm">
+                      {selectedRateService.displayName}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedRateService(null);
+                      setSelectedVehicleLabel("");
+                      setPrefilledFareText(null);
+                    }}
+                    className="text-[11px] font-bold text-slate-500 hover:text-[#0f1c2e] cursor-pointer"
+                  >
+                    Clear &times;
+                  </button>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-700">
+                  {selectedVehicleLabel && (
+                    <span>
+                      Vehicle: <strong>{selectedVehicleLabel}</strong>
+                    </span>
+                  )}
+                  <span>
+                    Fare:{" "}
+                    <strong>
+                      {ratesData?.settings.pricesVisible && prefilledFareText
+                        ? prefilledFareText
+                        : "Request a Quote"}
+                    </strong>
+                  </span>
+                </div>
+                {selectedRateService.requiresSuitabilityNote && (
+                  <div className="text-[11px] font-bold text-[#c2410c]">
+                    Note: Vehicle suitability confirmed at booking.
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="flex flex-wrap justify-center gap-2">
               {(["One-Way", "Round Trip", "Multi-Stop"] as const).map((jt) => (
@@ -247,43 +665,84 @@ export default function VehicleRentalCatalogClient({
               ))}
             </div>
 
-            <form onSubmit={handleSearchSubmit} className="flex flex-col gap-3.5 text-xs">
-              <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                  Pickup Location
-                </label>
-                <input
-                  type="text"
-                  value={pickup}
-                  onChange={(e) => setPickup(e.target.value)}
-                  placeholder="Kathmandu, Airport, Hotel..."
-                  className="w-full border-b border-slate-300 bg-transparent py-2.5 text-sm font-semibold text-[#0f1c2e] placeholder:text-slate-400 outline-none focus:border-[#0f766e]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                  Drop-Off / Custom Destination
-                </label>
-                <input
-                  type="text"
-                  value={dropoff}
-                  onChange={(e) => setDropoff(e.target.value)}
-                  placeholder="Pokhara, Maccha Khola, or any..."
-                  className="w-full border-b border-slate-300 bg-transparent py-2.5 text-sm font-semibold text-[#0f1c2e] placeholder:text-slate-400 outline-none focus:border-[#0f766e]"
-                />
+            <form
+              onSubmit={handleSearchSubmit}
+              className="flex flex-col gap-3.5 text-xs"
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    Your Name *
+                  </label>
+                  <input
+                    type="text"
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    placeholder="Full name"
+                    className="w-full border-b border-slate-300 bg-transparent py-2 text-sm font-semibold text-[#0f1c2e] placeholder:text-slate-400 outline-none focus:border-[#0f766e]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    Phone / WhatsApp or Email *
+                  </label>
+                  <input
+                    type="text"
+                    value={customerContact}
+                    onChange={(e) => setCustomerContact(e.target.value)}
+                    placeholder="+977 98... or you@email.com"
+                    className="w-full border-b border-slate-300 bg-transparent py-2 text-sm font-semibold text-[#0f1c2e] placeholder:text-slate-400 outline-none focus:border-[#0f766e]"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                    Pickup Date
+                    Pickup Location
+                  </label>
+                  <input
+                    type="text"
+                    value={pickup}
+                    onChange={(e) => setPickup(e.target.value)}
+                    placeholder="Kathmandu, Airport, Hotel..."
+                    className="w-full border-b border-slate-300 bg-transparent py-2 text-sm font-semibold text-[#0f1c2e] placeholder:text-slate-400 outline-none focus:border-[#0f766e]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    Drop-Off / Route
+                  </label>
+                  <input
+                    type="text"
+                    value={dropoff}
+                    onChange={(e) => {
+                      setDropoff(e.target.value);
+                      if (
+                        selectedRateService &&
+                        e.target.value !== selectedRateService.displayName
+                      ) {
+                        setSelectedRateService(null);
+                        setPrefilledFareText(null);
+                      }
+                    }}
+                    placeholder="Pokhara, Syabrubesi, or custom..."
+                    className="w-full border-b border-slate-300 bg-transparent py-2 text-sm font-semibold text-[#0f1c2e] placeholder:text-slate-400 outline-none focus:border-[#0f766e]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    Travel Date
                   </label>
                   <input
                     type="date"
                     value={pickupDate}
                     onChange={(e) => setPickupDate(e.target.value)}
-                    className="w-full border-b border-slate-300 bg-transparent py-2.5 text-sm font-semibold text-[#0f1c2e] outline-none focus:border-[#0f766e]"
+                    className="w-full border-b border-slate-300 bg-transparent py-2 text-sm font-semibold text-[#0f1c2e] outline-none focus:border-[#0f766e]"
                   />
                 </div>
                 <div>
@@ -294,7 +753,7 @@ export default function VehicleRentalCatalogClient({
                     type="time"
                     value={pickupTime}
                     onChange={(e) => setPickupTime(e.target.value)}
-                    className="w-full border-b border-slate-300 bg-transparent py-2.5 text-sm font-semibold text-[#0f1c2e] outline-none focus:border-[#0f766e]"
+                    className="w-full border-b border-slate-300 bg-transparent py-2 text-sm font-semibold text-[#0f1c2e] outline-none focus:border-[#0f766e]"
                   />
                 </div>
               </div>
@@ -308,7 +767,7 @@ export default function VehicleRentalCatalogClient({
                     type="date"
                     value={returnDate}
                     onChange={(e) => setReturnDate(e.target.value)}
-                    className="w-full border-b border-slate-300 bg-transparent py-2.5 text-sm font-semibold text-[#0f1c2e] outline-none focus:border-[#0f766e]"
+                    className="w-full border-b border-slate-300 bg-transparent py-2 text-sm font-semibold text-[#0f1c2e] outline-none focus:border-[#0f766e]"
                   />
                 </div>
                 <div>
@@ -318,26 +777,30 @@ export default function VehicleRentalCatalogClient({
                   <input
                     type="number"
                     min={1}
-                    max={40}
+                    max={45}
                     value={passengers}
                     onChange={(e) =>
                       setPassengers(Math.max(1, Number(e.target.value) || 1))
                     }
-                    className="w-full border-b border-slate-300 bg-transparent py-2.5 text-sm font-bold text-[#0f1c2e] outline-none focus:border-[#0f766e]"
+                    className="w-full border-b border-slate-300 bg-transparent py-2 text-sm font-bold text-[#0f1c2e] outline-none focus:border-[#0f766e]"
                   />
                 </div>
               </div>
 
               <div>
                 <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                  Preferred Vehicle Category
+                  Preferred Vehicle
                 </label>
                 <select
                   value={preferredCategory}
-                  onChange={(e) => setPreferredCategory(e.target.value)}
-                  className="w-full border-b border-slate-300 bg-transparent py-2.5 text-sm font-semibold text-[#0f1c2e] outline-none focus:border-[#0f766e] cursor-pointer"
+                  onChange={(e) => {
+                    setPreferredCategory(e.target.value);
+                    setSelectedVehicleLabel("");
+                    setPrefilledFareText(null);
+                  }}
+                  className="w-full border-b border-slate-300 bg-transparent py-2 text-sm font-semibold text-[#0f1c2e] outline-none focus:border-[#0f766e] cursor-pointer"
                 >
-                  <option value="all">All Available Categories</option>
+                  <option value="all">All Available Vehicles</option>
                   {activeCategories.map((c) => (
                     <option key={c.slug} value={c.slug}>
                       {c.label}
@@ -346,52 +809,93 @@ export default function VehicleRentalCatalogClient({
                 </select>
               </div>
 
-              <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                  Luggage Details
-                </label>
-                <input
-                  type="text"
-                  value={luggage}
-                  onChange={(e) => setLuggage(e.target.value)}
-                  placeholder="e.g. 4 duffels, 2 suitcases"
-                  className="w-full border-b border-slate-300 bg-transparent py-2.5 text-sm text-[#0f1c2e] placeholder:text-slate-400 outline-none focus:border-[#0f766e]"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    Luggage Details
+                  </label>
+                  <input
+                    type="text"
+                    value={luggage}
+                    onChange={(e) => setLuggage(e.target.value)}
+                    placeholder="e.g. 4 duffels, 2 suitcases"
+                    className="w-full border-b border-slate-300 bg-transparent py-2 text-sm text-[#0f1c2e] placeholder:text-slate-400 outline-none focus:border-[#0f766e]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    Message / Flight Details
+                  </label>
+                  <input
+                    type="text"
+                    value={requirements}
+                    onChange={(e) => setRequirements(e.target.value)}
+                    placeholder="Stops, flight number, notes..."
+                    className="w-full border-b border-slate-300 bg-transparent py-2 text-sm text-[#0f1c2e] placeholder:text-slate-400 outline-none focus:border-[#0f766e]"
+                  />
+                </div>
               </div>
 
-              <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                  Additional Notes
-                </label>
-                <input
-                  type="text"
-                  value={requirements}
-                  onChange={(e) => setRequirements(e.target.value)}
-                  placeholder="Stops, flight number, English-speaking driver..."
-                  className="w-full border-b border-slate-300 bg-transparent py-2.5 text-sm text-[#0f1c2e] placeholder:text-slate-400 outline-none focus:border-[#0f766e]"
-                />
-              </div>
+              {/* Section 7 Live Tariff Guidance */}
+              {liveBookingMatch && (
+                <div className="rounded-xl bg-[#f8fafc] border border-slate-200 px-3.5 py-2.5 text-xs text-slate-700">
+                  {liveBookingMatch.kind === "matched" ? (
+                    <span>
+                      Matched same-day round trip:{" "}
+                      <strong className="text-[#0f1c2e]">
+                        {liveBookingMatch.service.displayName}
+                      </strong>{" "}
+                      &mdash;{" "}
+                      <strong className="text-[#0f766e]">
+                        {liveBookingMatch.fareText}
+                      </strong>
+                    </span>
+                  ) : (
+                    <span>{liveBookingMatch.note}</span>
+                  )}
+                </div>
+              )}
 
-              <button
-                type="submit"
-                disabled={sendingQuote}
-                className="mt-2 w-full rounded-full bg-[#0f766e] hover:bg-[#115e59] text-white py-3.5 px-6 text-xs font-extrabold uppercase tracking-wider transition-colors cursor-pointer"
-              >
-                {sendingQuote ? "Searching..." : "Find Vehicles / Request Quote →"}
-              </button>
+              {formError && (
+                <div className="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2 text-xs font-semibold text-rose-700">
+                  {formError}
+                </div>
+              )}
+
+              <div className="mt-2 flex flex-col sm:flex-row gap-2.5">
+                <button
+                  type="submit"
+                  disabled={sendingQuote}
+                  className="flex-1 rounded-full bg-[#0f766e] hover:bg-[#115e59] text-white py-3.5 px-6 text-xs font-extrabold uppercase tracking-wider transition-colors cursor-pointer"
+                >
+                  {sendingQuote ? "Submitting..." : "Submit Quote Request →"}
+                </button>
+
+                {prefilledWhatsAppUrl && (
+                  <a
+                    href={prefilledWhatsAppUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-full border border-[#0f766e] bg-[#e6f4f1] hover:bg-[#0f766e] text-[#0f766e] hover:text-white py-3.5 px-5 text-xs font-extrabold uppercase tracking-wider text-center transition-colors"
+                  >
+                    Enquire on WhatsApp
+                  </a>
+                )}
+              </div>
             </form>
 
             {quoteSent && (
               <div className="border-l-2 border-[#0f766e] pl-3 py-1 text-xs font-bold text-[#0f766e]">
-                Enquiry reference logged ({quoteSent}). Matching vehicles are
-                highlighted below.
+                Enquiry reference logged ({quoteSent}). Our Kathmandu transport
+                desk will reply shortly.
               </div>
             )}
           </div>
         </section>
 
-        {/* 3 & 4. VEHICLE CATEGORIES + AVAILABLE LISTING CARDS */}
-        <section id="available-fleet" className="space-y-6">
+        {/* 4. FLEET CARDS */}
+        <section id="available-fleet" className="scroll-mt-28 space-y-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#0f766e]">
@@ -431,7 +935,6 @@ export default function VehicleRentalCatalogClient({
             </div>
           </div>
 
-          {/* Category Filter Pills (Only Active Categories) */}
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
@@ -460,7 +963,6 @@ export default function VehicleRentalCatalogClient({
             ))}
           </div>
 
-          {/* Vehicle Cards Grid */}
           {filteredVehicles.length === 0 ? (
             <div className="rounded-2xl bg-white border border-slate-200 p-10 text-center space-y-2">
               <strong className="block text-base font-bold text-[#0f1c2e]">
@@ -480,77 +982,103 @@ export default function VehicleRentalCatalogClient({
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-7 gap-y-10">
-              {filteredVehicles.map((v) => (
-                <article
-                  key={v.id}
-                  className="bg-transparent flex flex-col justify-between group"
-                >
-                  <div>
-                    <Link
-                      href={`/vehicle-rental/${v.slug}`}
-                      className="relative block h-64 sm:h-[275px] overflow-hidden bg-slate-900 shadow-md"
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={v.mainImage}
-                        alt={v.name}
-                        className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
-                    </Link>
+              {filteredVehicles.map((v) => {
+                // Scorpio & Prado have rateVehicleCode === null -> ALWAYS "Request a Quote" (never reuse CAR fare)
+                const linkedAirportFare =
+                  v.rateVehicleCode &&
+                  ratesData?.settings.pricesVisible &&
+                  airportTransferByVehicle[v.rateVehicleCode]
+                    ? `Airport transfer: ${airportTransferByVehicle[v.rateVehicleCode]}`
+                    : "Request a Quote";
 
-                    <div className="pt-4 space-y-2">
-                      <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-wider">
-                        <span className="text-[#0f766e]">{v.categoryLabel}</span>
-                        <span className="text-slate-300">&bull;</span>
-                        <span className="text-slate-500">{v.driveType}</span>
-                        <span className="text-slate-300">&bull;</span>
-                        <span className="text-slate-500">
-                          Up to {v.passengerCapacity} pax
-                        </span>
-                      </div>
+                return (
+                  <article
+                    key={v.id}
+                    className="bg-transparent flex flex-col justify-between group"
+                  >
+                    <div>
+                      <Link
+                        href={`/vehicle-rental/${v.slug}`}
+                        className="relative block h-64 sm:h-[275px] overflow-hidden bg-slate-900 shadow-md"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={v.mainImage}
+                          alt={v.name}
+                          className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        />
+                      </Link>
 
-                      <h3 className="font-serif text-2xl font-bold text-[#0f1c2e] leading-snug">
-                        <Link
-                          href={`/vehicle-rental/${v.slug}`}
-                          className="hover:text-[#0f766e] transition-colors"
-                        >
-                          {v.name}
-                        </Link>
-                      </h3>
+                      <div className="pt-4 space-y-2">
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-wider">
+                          <span className="text-[#0f766e]">
+                            {v.categoryLabel}
+                          </span>
+                          <span className="text-slate-300">&bull;</span>
+                          <span className="text-slate-500">{v.driveType}</span>
+                          <span className="text-slate-300">&bull;</span>
+                          <span className="text-slate-500">
+                            Up to {v.passengerCapacity} pax
+                          </span>
+                        </div>
 
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
-                        <span>
-                          <strong className="text-[#0f1c2e]">AC:</strong>{" "}
-                          {v.airConditioning ? "Yes" : "No"}
-                        </span>
-                        <span>
-                          <strong className="text-[#0f1c2e]">Luggage:</strong>{" "}
-                          {v.luggageCapacity}
-                        </span>
+                        <h3 className="font-serif text-2xl font-bold text-[#0f1c2e] leading-snug">
+                          <Link
+                            href={`/vehicle-rental/${v.slug}`}
+                            className="hover:text-[#0f766e] transition-colors"
+                          >
+                            {v.name}
+                          </Link>
+                        </h3>
+
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+                          <span>
+                            <strong className="text-[#0f1c2e]">AC:</strong>{" "}
+                            {v.airConditioning ? "Yes" : "No"}
+                          </span>
+                          <span>
+                            <strong className="text-[#0f1c2e]">Luggage:</strong>{" "}
+                            {v.luggageCapacity}
+                          </span>
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  <div className="pt-3 mt-3 border-t border-slate-200/70 flex items-center justify-between gap-3">
-                    <strong className="text-sm font-extrabold text-[#0f1c2e]">
-                      {v.publicRateUsd
-                        ? `$${v.publicRateUsd.toLocaleString("en-US")}`
-                        : "Request a Quote"}
-                    </strong>
-                    <Link
-                      href={`/vehicle-rental/${v.slug}`}
-                      className="text-xs font-extrabold text-[#0f766e] hover:underline"
-                    >
-                      View Details &rarr;
-                    </Link>
-                  </div>
-                </article>
-              ))}
+                    <div className="pt-3 mt-3 border-t border-slate-200/70 flex items-center justify-between gap-3">
+                      <strong className="text-sm font-extrabold text-[#0f1c2e]">
+                        {linkedAirportFare}
+                      </strong>
+                      <div className="flex items-center gap-3">
+                        {v.rateVehicleCode && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setFinderVehicleOverride(v.rateVehicleCode);
+                              document
+                                .getElementById("route-fare-finder")
+                                ?.scrollIntoView({ behavior: "smooth" });
+                            }}
+                            className="text-xs font-bold text-slate-600 hover:text-[#0f766e] cursor-pointer"
+                          >
+                            Route Fares &uarr;
+                          </button>
+                        )}
+                        <Link
+                          href={`/vehicle-rental/${v.slug}`}
+                          className="text-xs font-extrabold text-[#0f766e] hover:underline"
+                        >
+                          View Details &rarr;
+                        </Link>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           )}
         </section>
 
-        {/* 5. TRANSPORTATION FOR EVERY JOURNEY (CLEAN BULLET POINTS) */}
+        {/* 5. POPULAR SERVICES */}
         <section id="transport-services" className="scroll-mt-28 py-4 space-y-5">
           <div className="border-b border-slate-200 pb-3">
             <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#0f766e]">
@@ -595,7 +1123,7 @@ export default function VehicleRentalCatalogClient({
           </ul>
         </section>
 
-        {/* 6. POPULAR NEPAL DESTINATIONS & MOUNTAIN ROUTES (BORDERLESS PHOTO OVERLAY + HOVER REVEAL) */}
+        {/* 6. DESTINATIONS & MOUNTAIN ROUTES */}
         <section id="popular-routes" className="scroll-mt-28 space-y-6">
           <div>
             <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#0f766e]">
@@ -605,7 +1133,8 @@ export default function VehicleRentalCatalogClient({
               Popular Destinations &amp; Mountain Transport Routes
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 mt-1">
-              Hover over any route image to view suitable vehicles, road conditions, and quote details.
+              Hover over any route image to view suitable vehicles, road
+              conditions, and quote details.
             </p>
           </div>
 
@@ -617,7 +1146,7 @@ export default function VehicleRentalCatalogClient({
                 "/assets/vehicle-rental-hero-hd.jpg",
                 "/assets/stupa-boudhanath.jpg",
                 "/assets/vehicle-toyota-hiace.jpg",
-                "/assets/lodge-annapurna.jpg",
+                "/assets/nagarkot-sunrise.jpg",
               ];
               const imgSrc = routeImages[idx % routeImages.length];
 
@@ -634,7 +1163,6 @@ export default function VehicleRentalCatalogClient({
                     loading="lazy"
                   />
 
-                  {/* Bottom gradient + default title/subtitle */}
                   <div className="absolute inset-0 bg-gradient-to-t from-[#0f1c2e]/90 via-[#0f1c2e]/25 to-transparent transition-opacity duration-300 group-hover:opacity-0" />
                   <div className="absolute inset-x-0 bottom-0 p-5 transition-all duration-300 group-hover:opacity-0 group-hover:translate-y-2">
                     <strong className="block text-lg font-extrabold text-white leading-snug">
@@ -645,7 +1173,6 @@ export default function VehicleRentalCatalogClient({
                     </span>
                   </div>
 
-                  {/* Hover reveal overlay with remaining details & price */}
                   <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-[#0f1c2e]/95 via-[#0d353a]/90 to-[#0f1c2e]/70 p-5 text-white opacity-0 transition-all duration-300 group-hover:opacity-100">
                     <strong className="block text-base font-extrabold text-white leading-snug">
                       {rt.name}
@@ -664,7 +1191,11 @@ export default function VehicleRentalCatalogClient({
                       <span className="text-[#5eead4]">Request a Quote</span>
                       <a
                         href="#vehicle-search"
-                        onClick={() => setDropoff(rt.name)}
+                        onClick={() => {
+                          setSelectedRateService(null);
+                          setPrefilledFareText(null);
+                          setDropoff(rt.name);
+                        }}
                         className="text-white hover:text-[#5eead4]"
                       >
                         Inquire &rarr;
@@ -677,7 +1208,7 @@ export default function VehicleRentalCatalogClient({
           </div>
         </section>
 
-        {/* 7 & 8. UNIFIED OPEN SECTION: WHY CHOOSE US + HOW BOOKING WORKS (NO BOX) */}
+        {/* 7 & 8. WHY US + HOW IT WORKS */}
         <section
           id="why-transport"
           className="scroll-mt-28 border-t border-slate-200/80 pt-10"
@@ -716,7 +1247,7 @@ export default function VehicleRentalCatalogClient({
               </h2>
               <ol className="space-y-4 text-sm text-slate-700 pt-1">
                 {[
-                  "Select a vehicle category or enter your custom Nepal pickup and drop-off points.",
+                  "Select a route in the Route & Fare Finder or enter your custom Nepal pickup and drop-off points.",
                   "Receive a written quotation detailing vehicle type, inclusions, and additional charges.",
                   "Confirm dispatch with the applicable advance deposit; meet your driver on schedule.",
                 ].map((st, idx) => (
@@ -732,12 +1263,15 @@ export default function VehicleRentalCatalogClient({
           </div>
         </section>
 
-        {/* 10. FAQs */}
-        <div id="rental-faqs" className="scroll-mt-28 border-t border-slate-200/80 pt-10">
+        {/* 9. FAQs */}
+        <div
+          id="rental-faqs"
+          className="scroll-mt-28 border-t border-slate-200/80 pt-10"
+        >
           <TripFaqAccordionClient faqs={RENTAL_FAQS} />
         </div>
 
-        {/* 11. OPEN FINAL ENQUIRY STRIP (NO BOX) */}
+        {/* FINAL ENQUIRY STRIP */}
         <section className="border-t border-slate-200/80 pt-10 flex flex-wrap items-center justify-between gap-6">
           <div className="space-y-1.5 max-w-xl">
             <span className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#0f766e]">
@@ -754,11 +1288,12 @@ export default function VehicleRentalCatalogClient({
           <div className="flex flex-wrap gap-3">
             <a
               href={
-                cleanWa
+                prefilledWhatsAppUrl ||
+                (cleanWa
                   ? `https://wa.me/${cleanWa}?text=${encodeURIComponent(
                       "Namaste Go Nepal! I need a vehicle rental quotation in Nepal."
                     )}`
-                  : `mailto:${contactEmail}`
+                  : `mailto:${contactEmail}`)
               }
               target="_blank"
               rel="noopener noreferrer"

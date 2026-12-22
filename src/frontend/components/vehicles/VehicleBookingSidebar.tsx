@@ -118,24 +118,24 @@ export default function VehicleBookingSidebar({
   return (
     <div
       id="vehicle-booking"
-      className="rounded-3xl border border-slate-200/90 bg-white overflow-hidden shadow-[0_18px_46px_rgba(15,28,46,0.09)]"
+      className="rounded-3xl border border-[#0f766e]/20 bg-white overflow-hidden shadow-[0_14px_38px_rgba(15,28,46,0.08)]"
     >
-      {/* Navy-to-Teal Header */}
-      <div className="bg-gradient-to-br from-[#0f1c2e] via-[#13293d] to-[#0f4c49] px-5 py-4 text-white">
+      {/* Signature Light Alpine-Teal Header (Matches Website Theme) */}
+      <div className="bg-gradient-to-br from-[#eaf4f2] via-[#f4f9f8] to-white border-b border-[#0f766e]/15 px-5 py-4 text-[#0f1c2e]">
         <div className="flex items-center justify-between gap-2 mb-1.5">
-          <span className="inline-flex items-center rounded-full bg-white/15 border border-white/20 px-2.5 py-0.5 text-[10.5px] font-bold text-[#5eead4]">
+          <span className="inline-flex items-center rounded-full bg-[#0f766e]/10 border border-[#0f766e]/25 px-2.5 py-0.5 text-[10.5px] font-bold text-[#0f766e]">
             {vehicle.categoryLabel}
           </span>
-          <span className="text-[11px] font-semibold text-slate-300">
+          <span className="text-[11px] font-bold text-slate-500">
             Max {vehicle.passengerCapacity} Pax &middot; {vehicle.driveType}
           </span>
         </div>
-        <h2 className="font-serif text-2xl font-bold text-white leading-tight">
+        <h2 className="font-serif text-2xl font-bold text-[#0f1c2e] leading-tight">
           {vehicle.name}
         </h2>
-        <div className="mt-2 pt-2 border-t border-white/15 flex items-center justify-between text-xs">
-          <span className="text-slate-300">Rental Rate</span>
-          <strong className="font-extrabold text-[#5eead4]">
+        <div className="mt-2 pt-2 border-t border-[#0f766e]/12 flex items-center justify-between text-xs">
+          <span className="text-slate-500 font-semibold">Rental Rate</span>
+          <strong className="font-extrabold text-[#0f766e]">
             {vehicle.publicRateUsd
               ? `$${vehicle.publicRateUsd.toLocaleString("en-US")} USD`
               : "Request a Quote"}
