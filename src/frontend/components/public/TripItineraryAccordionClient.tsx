@@ -57,7 +57,7 @@ export default function TripItineraryAccordionClient({
       {/* Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200">
         <div className="flex flex-wrap items-baseline gap-3">
-          <h2 className="font-sans text-2xl sm:text-[26px] font-black uppercase tracking-tight text-[#0f1c2e]">
+          <h2 className="font-sans text-xl sm:text-[26px] font-black uppercase tracking-tight text-[#0f1c2e]">
             Itinerary
           </h2>
           <span className="text-sm font-medium text-slate-500">
@@ -81,7 +81,7 @@ export default function TripItineraryAccordionClient({
         </div>
       )}
 
-      {/* Divider-Separated Collapsible Day Rows */}
+      {/* Divider-Separated Collapsible Day Rows (all days shown) */}
       <div className="mt-4 divide-y divide-slate-200/80">
         {itinerary.map((day, idx) => {
           const isOpen = expandedSet.has(idx);
@@ -97,13 +97,13 @@ export default function TripItineraryAccordionClient({
                 type="button"
                 onClick={() => toggleDay(idx)}
                 aria-expanded={isOpen}
-                className="flex w-full items-center justify-between gap-4 py-4 text-left group cursor-pointer"
+                className="flex w-full items-center justify-between gap-3 py-3 sm:py-4 text-left group cursor-pointer"
               >
-                <div className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
-                  <span className="text-base sm:text-lg font-extrabold text-[#d97724] shrink-0">
+                <div className="flex flex-wrap items-baseline gap-x-2.5 sm:gap-x-3.5 gap-y-0.5 min-w-0">
+                  <span className="text-sm sm:text-lg font-extrabold text-[#d97724] shrink-0">
                     {day.day}
                   </span>
-                  <span className="text-lg sm:text-xl font-bold text-[#0f1c2e] group-hover:text-[#0f766e] transition-colors">
+                  <span className="text-[15px] sm:text-xl font-bold text-[#0f1c2e] group-hover:text-[#0f766e] transition-colors break-words">
                     {day.title}
                   </span>
                 </div>

@@ -41,8 +41,8 @@ export default function TripHero({ route }: { route: KailashRouteRecord }) {
         }}
       />
 
-      <div className="relative z-10 mx-auto w-full max-w-[1320px] px-6 py-10 sm:py-12">
-        <div className="max-w-[540px]">
+      <div className="relative z-10 mx-auto w-full max-w-[1320px] px-4 sm:px-6 py-8 sm:py-12">
+        <div className="max-w-[540px] min-w-0">
           {/* SECTION 01 — Breadcrumb */}
           <nav
             aria-label="Breadcrumb"
@@ -99,7 +99,7 @@ export default function TripHero({ route }: { route: KailashRouteRecord }) {
           </span>
 
           {/* Refined Bold Display Headline (avoids duplicate "– X Days") */}
-          <h1 className="font-sans text-4xl sm:text-[3.1rem] font-extrabold tracking-[-0.035em] leading-[1.06] text-[#0f1c2e]">
+          <h1 className="font-sans text-[1.85rem] sm:text-[3.1rem] font-extrabold tracking-[-0.03em] leading-[1.1] text-[#0f1c2e] break-words">
             {route.code} &mdash;{" "}
             {renderModernNumbers(
               route.routeName.replace(/\s*[–—-]\s*\d+\s*Days?\s*$/i, "")

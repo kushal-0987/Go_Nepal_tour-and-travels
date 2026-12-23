@@ -171,8 +171,8 @@ export default async function TripDetailPage({
           }}
         />
 
-        <div className="relative z-10 mx-auto w-full max-w-[1320px] px-6 py-10 sm:py-12">
-          <div className="max-w-[540px]">
+        <div className="relative z-10 mx-auto w-full max-w-[1320px] px-4 sm:px-6 py-8 sm:py-12">
+          <div className="max-w-[540px] min-w-0">
             {/* Breadcrumb with Home Icon */}
             <nav
               aria-label="Breadcrumb"
@@ -231,7 +231,7 @@ export default async function TripDetailPage({
             </span>
 
             {/* Refined Bold Display Headline (avoids duplicate "– X Days") */}
-            <h1 className="font-sans text-4xl sm:text-[3.15rem] font-extrabold tracking-[-0.035em] leading-[1.06] text-[#0f1c2e]">
+            <h1 className="font-sans text-[1.9rem] sm:text-[3.15rem] font-extrabold tracking-[-0.03em] leading-[1.1] text-[#0f1c2e] break-words">
               {renderModernNumbers(
                 trip.name.replace(/\s*[–—-]\s*\d+\s*Days?\s*$/i, "")
               )}{" "}
@@ -368,8 +368,8 @@ export default async function TripDetailPage({
       />
 
       {/* 3. TWO-COLUMN MAIN CONTENT + BOOK THIS TRIP SIDEBAR */}
-      <section className="mx-auto max-w-[1360px] px-6 py-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_430px] items-start">
-        <div className="space-y-10">
+      <section className="mx-auto w-full max-w-[1360px] px-4 sm:px-6 py-7 sm:py-10 grid gap-8 sm:gap-10 lg:grid-cols-[minmax(0,1fr)_430px] items-start overflow-x-clip">
+        <div className="min-w-0 space-y-8 sm:space-y-10">
           {/* Overview */}
           <div id="overview" className="scroll-mt-40 space-y-4">
             <div className="flex items-center gap-3">
@@ -385,13 +385,13 @@ export default async function TripDetailPage({
                   <path d="M3 20h18L14 6l-4 7-3-4-4 11z" />
                 </svg>
               </span>
-              <h2 className="font-serif text-3xl font-bold text-[#0f1c2e]">
+              <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#0f1c2e]">
                 Overview
               </h2>
             </div>
 
             <div
-              className="region-seo-prose text-slate-700 leading-relaxed"
+              className="region-seo-prose text-sm sm:text-[15px] text-slate-700 leading-relaxed break-words overflow-x-hidden"
               dangerouslySetInnerHTML={{
                 __html: sanitizeRichHtml(
                   trip.overview.includes("<")
@@ -435,16 +435,16 @@ export default async function TripDetailPage({
                     <circle cx="4" cy="18" r="1" />
                   </svg>
                 </span>
-                <h2 className="font-serif text-3xl font-bold text-[#0f1c2e]">
+                <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#0f1c2e]">
                   Trip Facts
                 </h2>
               </div>
-              <span className="text-xs font-bold text-[#d97724]">
+              <span className="text-[11px] sm:text-xs font-bold text-[#d97724]">
                 Quick Info at a Glance
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-3.5 sm:gap-x-6 gap-y-4 sm:gap-y-5">
               {[
                 {
                   label: "Destination",
@@ -515,18 +515,18 @@ export default async function TripDetailPage({
               ].map((fact) => (
                 <div
                   key={fact.label}
-                  className="flex items-start gap-3.5 py-2 border-b border-slate-200/70"
+                  className="flex items-start gap-2.5 sm:gap-3.5 py-2 border-b border-slate-200/70 min-w-0"
                 >
                   <span
-                    className={`h-10 w-10 rounded-xl grid place-items-center shrink-0 ${fact.iconBg}`}
+                    className={`h-8 w-8 sm:h-10 sm:w-10 rounded-xl grid place-items-center shrink-0 ${fact.iconBg}`}
                   >
                     {fact.icon}
                   </span>
-                  <div>
-                    <span className="block text-[11px] font-semibold text-slate-500">
+                  <div className="min-w-0">
+                    <span className="block text-[10.5px] sm:text-[11px] font-semibold text-slate-500">
                       {fact.label}
                     </span>
-                    <strong className="block text-sm font-extrabold text-[#0f1c2e] mt-0.5">
+                    <strong className="block text-xs sm:text-sm font-extrabold text-[#0f1c2e] mt-0.5 break-words">
                       {fact.value}
                     </strong>
                   </div>
@@ -542,7 +542,7 @@ export default async function TripDetailPage({
               className="scroll-mt-40 border-t border-slate-200/80 pt-9 space-y-4"
             >
               <div className="flex items-center justify-between gap-2">
-                <h2 className="font-serif text-3xl font-bold text-[#0f1c2e]">
+                <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#0f1c2e]">
                   Journey Highlights
                 </h2>
                 <span className="rounded-full bg-[#fff3e8] border border-[#f5c79e]/70 px-3 py-1 text-xs font-bold text-[#b45309]">
@@ -573,7 +573,7 @@ export default async function TripDetailPage({
                 <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#0f766e]">
                   Scheduled Departures &middot; {trip.start}
                 </span>
-                <h2 className="font-serif text-3xl font-bold text-[#0f1c2e] mt-0.5">
+                <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#0f1c2e] mt-0.5">
                   Fixed Departure Dates
                 </h2>
               </div>
@@ -584,7 +584,7 @@ export default async function TripDetailPage({
 
             {trip.departures.length > 0 ? (
               <div className="grid gap-3 sm:grid-cols-2">
-                {trip.departures.slice(0, 8).map((dep) => {
+                {trip.departures.slice(0, 4).map((dep) => {
                   const startFormatted = new Date(
                     dep.startDate
                   ).toLocaleDateString("en-US", {
@@ -708,11 +708,63 @@ export default async function TripDetailPage({
             id="costing"
             className="scroll-mt-40 border-t border-slate-200/80 pt-9 space-y-4"
           >
-            <h2 className="font-serif text-3xl font-bold text-[#0f1c2e]">
+            <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#0f1c2e]">
               Costing
             </h2>
 
-            <div className="overflow-x-auto">
+            {/* Mobile-only stacked cards (zero horizontal scroll) */}
+            <div className="sm:hidden space-y-3">
+              <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 shadow-2xs">
+                <div className="text-xs font-extrabold uppercase tracking-wider text-[#0f1c2e]">
+                  Small Group &middot; 2 to 6 pax
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="rounded-xl bg-[#f4f7f9] p-3">
+                    <span className="block text-[10.5px] font-semibold text-slate-500">
+                      Group Joining
+                    </span>
+                    <strong className="block text-sm font-extrabold text-[#0f1c2e] tabular-nums mt-0.5">
+                      USD ${usdPrice.toLocaleString("en-US")}
+                    </strong>
+                  </div>
+                  <div className="rounded-xl bg-[#eef6f5] p-3">
+                    <span className="block text-[10.5px] font-semibold text-[#0f766e]">
+                      Private Group
+                    </span>
+                    <strong className="block text-sm font-extrabold text-[#0f766e] tabular-nums mt-0.5">
+                      USD ${Math.round(usdPrice * 1.12).toLocaleString("en-US")}
+                    </strong>
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-[#0f766e]/25 bg-[#eef6f5] p-4 space-y-3">
+                <div className="text-xs font-extrabold uppercase tracking-wider text-[#0f1c2e]">
+                  Group Joining &middot; or Private {trip.groupMax}+ pax
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="rounded-xl bg-white p-3">
+                    <span className="block text-[10.5px] font-semibold text-slate-500">
+                      Group Joining
+                    </span>
+                    <strong className="block text-sm font-extrabold text-[#0f1c2e] tabular-nums mt-0.5">
+                      USD ${Math.round(usdPrice * 0.94).toLocaleString("en-US")}
+                    </strong>
+                  </div>
+                  <div className="rounded-xl bg-[#0f766e] p-3 text-white">
+                    <span className="block text-[10.5px] font-semibold text-teal-100">
+                      Private Group
+                    </span>
+                    <strong className="block text-sm font-extrabold tabular-nums mt-0.5">
+                      USD ${usdPrice.toLocaleString("en-US")}
+                    </strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Desktop table (unchanged) */}
+            <div className="hidden sm:block overflow-x-auto">
               <table className="w-full min-w-[540px] border-collapse text-left text-sm">
                 <thead>
                   <tr className="bg-[#0f1c2e] text-white">

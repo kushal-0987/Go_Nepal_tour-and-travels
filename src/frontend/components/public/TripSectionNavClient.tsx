@@ -70,14 +70,14 @@ export default function TripSectionNavClient({
   }, [activeId]);
 
   return (
-    <div className="sticky top-[73px] z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-xs">
+    <div className="sticky top-[68px] sm:top-[73px] z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-xs w-full overflow-hidden">
       <div className="mx-auto max-w-[1320px] px-3 sm:px-5">
         <nav
           ref={navRef}
           aria-label="Trip sections"
-          className="flex items-center justify-between gap-1 overflow-x-auto lg:overflow-x-visible py-2.5 scrollbar-none"
+          className="flex items-center lg:justify-between gap-1.5 overflow-x-auto py-2.5 scrollbar-none"
         >
-          <div className="flex items-center gap-0.5 lg:gap-1 min-w-0">
+          <div className="flex items-center gap-1 shrink-0">
             {tabs.map((tab) => {
               const isActive = activeId === tab.id;
               return (
@@ -100,7 +100,7 @@ export default function TripSectionNavClient({
           {compareHref && (
             <Link
               href={compareHref}
-              className="ml-2 shrink-0 whitespace-nowrap rounded-lg border border-[#0f766e]/30 bg-[#eaf4f2] px-3 py-1.5 text-[11.5px] xl:text-[12.5px] font-bold text-[#0f766e] hover:bg-[#0f766e] hover:text-white transition-colors"
+              className="shrink-0 whitespace-nowrap rounded-lg border border-[#0f766e]/30 bg-[#eaf4f2] px-3 py-1.5 text-[11.5px] xl:text-[12.5px] font-bold text-[#0f766e] hover:bg-[#0f766e] hover:text-white transition-colors"
             >
               &#8644; Compare
             </Link>
