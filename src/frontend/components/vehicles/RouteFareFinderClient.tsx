@@ -849,14 +849,14 @@ export default function RouteFareFinderClient({
           </div>
 
           {/* Middle Interactive Rows */}
-          <div className="flex flex-col justify-center gap-2 p-5 sm:px-8 sm:py-6">
-            <div className="text-[12px] font-bold uppercase tracking-wider text-[#0f766e]">
+          <div className="flex flex-col justify-center gap-2 p-4 sm:px-8 sm:py-6">
+            <div className="text-[10.5px] sm:text-[12px] font-bold uppercase tracking-wider text-[#0f766e]">
               {currentJourney.name}
             </div>
-            <h3 className="font-serif text-2xl sm:text-[28px] font-bold leading-tight text-[#0f1c2e]">
+            <h3 className="font-serif text-xl sm:text-[28px] font-bold leading-tight text-[#0f1c2e]">
               {currentJourney.title}
             </h3>
-            <p className="text-sm sm:text-[15px] text-slate-600 mb-2">
+            <p className="text-xs sm:text-[15px] text-slate-600 mb-1.5 sm:mb-2">
               {currentJourney.text}
             </p>
 
@@ -868,15 +868,15 @@ export default function RouteFareFinderClient({
                     key={row.name}
                     type="button"
                     onClick={() => handleJourneyRowClick(row)}
-                    className={`group flex items-center gap-3.5 min-h-[52px] px-[18px] py-2 border rounded-[14px] font-semibold text-[15px] text-[#0f1c2e] text-left transition-colors cursor-pointer ${
+                    className={`group flex items-center gap-2.5 sm:gap-3.5 min-h-[46px] sm:min-h-[52px] px-3.5 sm:px-[18px] py-2 border rounded-[14px] font-semibold text-[13.5px] sm:text-[15px] text-[#0f1c2e] text-left transition-colors cursor-pointer ${
                       isRowOpen
                         ? "bg-[#e6f4f1] border-[#0f766e]"
                         : "bg-white border-slate-200/90 hover:border-[#0f766e] hover:bg-[#e6f4f1]"
                     }`}
                   >
                     <svg
-                      width="22"
-                      height="22"
+                      width="19"
+                      height="19"
                       viewBox="0 0 24 24"
                       fill="none"
                       stroke="currentColor"
@@ -884,16 +884,16 @@ export default function RouteFareFinderClient({
                       strokeLinecap="round"
                       strokeLinejoin="round"
                       aria-hidden="true"
-                      className="shrink-0 text-[#0f766e]"
+                      className="shrink-0 text-[#0f766e] sm:w-[22px] sm:h-[22px]"
                     >
                       <path d={row.icon} />
                     </svg>
                     <span className="truncate">{row.name}</span>
-                    <em className="ml-auto flex items-center gap-2 not-italic font-normal text-[13.5px] text-slate-600 group-hover:text-[#0f766e] whitespace-nowrap">
+                    <em className="ml-auto flex items-center gap-1.5 sm:gap-2 not-italic font-normal text-[12px] sm:text-[13.5px] text-slate-600 group-hover:text-[#0f766e] whitespace-nowrap">
                       <span>{getRowCountLabel(row)}</span>
                       <span
                         aria-hidden="true"
-                        className="text-2xl leading-none font-semibold text-[#0f766e] transition-transform group-hover:translate-x-0.5"
+                        className="text-xl sm:text-2xl leading-none font-semibold text-[#0f766e] transition-transform group-hover:translate-x-0.5"
                       >
                         &rsaquo;
                       </span>
@@ -905,7 +905,7 @@ export default function RouteFareFinderClient({
           </div>
 
           {/* Right CTA Column */}
-          <div className="flex flex-col items-center justify-center gap-4 border-t lg:border-t-0 lg:border-l border-slate-300/80 mx-5 lg:mx-0 lg:my-7 py-5 lg:py-0 px-5 text-center text-[#0f766e]">
+          <div className="flex flex-col items-center justify-center gap-2.5 sm:gap-4 border-t lg:border-t-0 lg:border-l border-slate-300/80 mx-4 sm:mx-5 lg:mx-0 lg:my-7 py-4 sm:py-5 lg:py-0 px-4 sm:px-5 text-center text-[#0f766e]">
             <svg
               width="80"
               height="80"
@@ -916,17 +916,17 @@ export default function RouteFareFinderClient({
               strokeLinecap="round"
               strokeLinejoin="round"
               aria-hidden="true"
-              className="shrink-0"
+              className="hidden sm:block shrink-0"
             >
               <path d={currentJourney.icon} />
             </svg>
-            <strong className="font-serif text-xl sm:text-2xl font-bold leading-snug text-[#0f1c2e]">
+            <strong className="font-serif text-lg sm:text-2xl font-bold leading-snug text-[#0f1c2e]">
               {currentJourney.cta}
             </strong>
             <button
               type="button"
               onClick={handleJourneyViewAll}
-              className="min-h-[46px] px-6 rounded-full bg-[#0f766e] hover:bg-[#115e59] text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
+              className="min-h-[40px] sm:min-h-[46px] px-5 sm:px-6 rounded-full bg-[#0f766e] hover:bg-[#115e59] text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
             >
               View All Rates &rarr;
             </button>
@@ -941,11 +941,11 @@ export default function RouteFareFinderClient({
               <button
                 type="button"
                 onClick={() => setOpenDetailRow(null)}
-                className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#0f766e] hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-semibold text-[#0f766e] hover:underline cursor-pointer"
               >
                 &larr; Back to {currentJourney.name}
               </button>
-              <h3 className="font-serif text-2xl sm:text-3xl font-bold text-[#0f1c2e]">
+              <h3 className="font-serif text-xl sm:text-3xl font-bold text-[#0f1c2e]">
                 {openDetailRow.name}
               </h3>
             </div>
@@ -980,7 +980,7 @@ export default function RouteFareFinderClient({
                     type="button"
                     onClick={() => setDetailVehicle(vt.code)}
                     aria-pressed={isOn}
-                    className={`group relative overflow-hidden rounded-2xl border-2 min-h-[126px] sm:min-h-[136px] p-3.5 text-left flex flex-col justify-between transition-all cursor-pointer ${
+                    className={`group relative overflow-hidden rounded-2xl border-2 min-h-[110px] sm:min-h-[136px] p-3 sm:p-3.5 text-left flex flex-col justify-between transition-all cursor-pointer ${
                       isOn
                         ? "border-[#0f766e] ring-4 ring-[#0f766e]/35 shadow-lg -translate-y-0.5 opacity-100"
                         : "border-slate-200/90 opacity-85 hover:opacity-100 hover:border-[#0f766e]"
@@ -1008,11 +1008,11 @@ export default function RouteFareFinderClient({
                       )}
                     </div>
                     <div className="relative z-10">
-                      <div className="text-[17px] font-extrabold leading-tight text-white tracking-tight drop-shadow-sm">
+                      <div className="text-[15px] sm:text-[17px] font-extrabold leading-tight text-white tracking-tight drop-shadow-sm">
                         {vt.label}
                       </div>
                       <span
-                        className={`inline-block mt-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold tracking-wide shadow-xs ${
+                        className={`inline-block mt-1 sm:mt-1.5 rounded-full px-2 sm:px-2.5 py-0.5 text-[10px] sm:text-[11px] font-bold tracking-wide shadow-xs ${
                           isOn
                             ? "bg-emerald-300 text-[#0d4a36]"
                             : "bg-black/55 backdrop-blur-xs text-amber-200 border border-white/25"
@@ -1046,7 +1046,7 @@ export default function RouteFareFinderClient({
                     key={grp.title}
                     className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden"
                   >
-                    <div className="bg-[#eef4f1] px-5 py-3 text-sm font-bold text-[#0f5132] border-b border-slate-200/80">
+                    <div className="bg-[#eef4f1] px-4 sm:px-5 py-2.5 sm:py-3 text-xs sm:text-sm font-bold text-[#0f5132] border-b border-slate-200/80">
                       {grp.title}
                     </div>
                     <div>
@@ -1075,7 +1075,7 @@ export default function RouteFareFinderClient({
                         return (
                           <div
                             key={svc.id}
-                            className="flex items-center gap-3.5 px-5 py-4 border-b border-slate-100 last:border-b-0"
+                            className="flex items-center gap-2.5 sm:gap-3.5 px-3.5 sm:px-5 py-3 sm:py-4 border-b border-slate-100 last:border-b-0"
                           >
                             <div className="hidden sm:grid place-items-center w-10 h-10 rounded-full bg-[#eef4f1] text-[#0d4a36] shrink-0">
                               <svg
@@ -1094,21 +1094,21 @@ export default function RouteFareFinderClient({
                             </div>
 
                             <div className="flex-1 min-w-0">
-                              <div className="text-[15px] font-bold text-[#0f1c2e] leading-snug">
+                              <div className="text-[13px] sm:text-[15px] font-bold text-[#0f1c2e] leading-snug">
                                 {svc.displayName}
                               </div>
                               {noteParts.length > 0 && (
-                                <div className="text-xs text-slate-500 mt-0.5 leading-snug">
+                                <div className="text-[11px] sm:text-xs text-slate-500 mt-0.5 leading-snug">
                                   {noteParts.join(" · ")}
                                 </div>
                               )}
                             </div>
 
                             <div className="text-right shrink-0">
-                              <div className="font-sans tabular-nums text-[17px] font-bold tracking-tight text-[#0f1c2e] whitespace-nowrap leading-tight">
+                              <div className="font-sans tabular-nums text-[14.5px] sm:text-[17px] font-bold tracking-tight text-[#0f1c2e] whitespace-nowrap leading-tight">
                                 {fareText}
                               </div>
-                              <div className="text-[11px] text-slate-500 whitespace-nowrap">
+                              <div className="text-[10px] sm:text-[11px] text-slate-500 whitespace-nowrap">
                                 {getServiceUnitLabel(svc)}
                               </div>
                             </div>
@@ -1116,7 +1116,7 @@ export default function RouteFareFinderClient({
                             <button
                               type="button"
                               onClick={() => togglePickedService(svc.id)}
-                              className={`min-h-[38px] px-5 rounded-full border text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
+                              className={`min-h-[34px] sm:min-h-[38px] px-3.5 sm:px-5 rounded-full border text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
                                 isAdded
                                   ? "bg-[#0d4a36] border-[#0d4a36] text-white"
                                   : "bg-white border-[#0f766e]/40 text-[#0f1c2e] hover:bg-[#eef4f1]"
