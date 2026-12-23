@@ -991,6 +991,10 @@ export default function GoNepalHomeClient({
   const [navScrolled, setNavScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileOpenGroup, setMobileOpenGroup] = useState<string | null>(null);
+  const [showAllShortRoutes, setShowAllShortRoutes] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const [activeDestCategory, setActiveDestCategory] = useState<string | null>(null);
   const [activeTreksRegion, setActiveTreksRegion] = useState<string>("everest");
   const [activeActivityCat, setActiveActivityCat] = useState<string>("tours");
@@ -1110,6 +1114,36 @@ export default function GoNepalHomeClient({
 
     return [...syncedCore, ...customDbCards];
   }, [dbTrips]);
+
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = dbTrips.length > 0 ? dbTrips : [];
+    if (!q) return list.slice(0, 8);
+    return list
+      .filter(
+        (t) =>
+          t.name.toLowerCase().includes(q) ||
+          (t.region || "").toLowerCase().includes(q) ||
+          (t.area || "").toLowerCase().includes(q) ||
+          (t.tagline || "").toLowerCase().includes(q) ||
+          (t.difficulty || "").toLowerCase().includes(q) ||
+          (t.badge || "").toLowerCase().includes(q)
+      )
+      .slice(0, 12);
+  }, [dbTrips, searchQuery]);
+
+  useEffect(() => {
+    if (!searchOpen) return;
+    const t = window.setTimeout(() => searchInputRef.current?.focus(), 40);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSearchOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [searchOpen]);
 
   const matchingTreks = useMemo(() => {
     return mergedTreks.filter(
@@ -2391,10 +2425,11 @@ export default function GoNepalHomeClient({
         </nav>
 
         <div className="nav-right-actions">
-          <Link
-            href="/treks"
+          <button
+            type="button"
             className="nav-mobile-icon-btn"
-            aria-label="Search treks in Nepal"
+            aria-label="Search treks and tours"
+            onClick={() => setSearchOpen(true)}
           >
             <svg
               width="16"
@@ -2409,7 +2444,7 @@ export default function GoNepalHomeClient({
               <circle cx="11" cy="11" r="7" />
               <path d="M20 20l-3.5-3.5" />
             </svg>
-          </Link>
+          </button>
 
           <Link
             href="/compare"
@@ -3547,7 +3582,11 @@ export default function GoNepalHomeClient({
                 </div>
 
                 <div className="culture-right-stage">
-                  <div className="culture-right-cover">
+                  <Link
+                    href="/destinations/kathmandu-heritage-day-tour"
+                    className="culture-right-cover"
+                    style={{ display: "block", textDecoration: "none", color: "inherit" }}
+                  >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src="/assets/stupa-boudhanath.jpg"
@@ -3562,18 +3601,13 @@ export default function GoNepalHomeClient({
                       </h3>
                       <span>Kathmandu &bull; 1–3 Days</span>
                     </div>
-                  </div>
+                  </Link>
 
                   <div className="culture-split-grid">
-                    <article
+                    <Link
+                      href="/destinations/kathmandu-heritage-day-tour"
                       className="culture-mini-card"
-                      onClick={() =>
-                        openLightbox(
-                          "/assets/stupa-boudhanath.jpg",
-                          "Boudhanath & UNESCO Tour",
-                          "Kathmandu • 1–3 Days"
-                        )
-                      }
+                      style={{ textDecoration: "none", color: "inherit" }}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
@@ -3585,17 +3619,12 @@ export default function GoNepalHomeClient({
                         <strong>UNESCO Heritage</strong>
                         <span>Kathmandu &bull; 1–3 Days</span>
                       </div>
-                    </article>
+                    </Link>
 
-                    <article
+                    <Link
+                      href="/destinations/pokhara-sarangkot-tour"
                       className="culture-mini-card"
-                      onClick={() =>
-                        openLightbox(
-                          "/assets/nepal-culture.jpg",
-                          "Phewa Lake & Sarangkot",
-                          "Pokhara • 2–4 Days"
-                        )
-                      }
+                      style={{ textDecoration: "none", color: "inherit" }}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
@@ -3607,17 +3636,12 @@ export default function GoNepalHomeClient({
                         <strong>Phewa Lake</strong>
                         <span>Pokhara &bull; 2–4 Days</span>
                       </div>
-                    </article>
+                    </Link>
 
-                    <article
+                    <Link
+                      href="/destinations/kathmandu-valley-heritage-tour"
                       className="culture-mini-card"
-                      onClick={() =>
-                        openLightbox(
-                          "/assets/kathmandu_culture.jpg",
-                          "Kathmandu Durbar & Patan",
-                          "Royal Courtyards • Guided"
-                        )
-                      }
+                      style={{ textDecoration: "none", color: "inherit" }}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
@@ -3629,17 +3653,12 @@ export default function GoNepalHomeClient({
                         <strong>Kathmandu Valley</strong>
                         <span>Ancient Temples</span>
                       </div>
-                    </article>
+                    </Link>
 
-                    <article
+                    <Link
+                      href="/destinations/everest-base-camp-trek"
                       className="culture-mini-card"
-                      onClick={() =>
-                        openLightbox(
-                          "/assets/why-travel-leaders.jpg",
-                          "Certified Sherpa Leadership",
-                          "Local Mountain Guides"
-                        )
-                      }
+                      style={{ textDecoration: "none", color: "inherit" }}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
@@ -3651,7 +3670,7 @@ export default function GoNepalHomeClient({
                         <strong>Sherpa Culture</strong>
                         <span>Local Stewardship</span>
                       </div>
-                    </article>
+                    </Link>
                   </div>
                 </div>
               </div>
@@ -3899,8 +3918,15 @@ export default function GoNepalHomeClient({
                 </div>
 
                 <div className="short-trips-card">
-                  {rows.map((item) => (
-                    <div key={item.slug} className="short-trip-row">
+                  {rows.map((item, idx) => (
+                    <div
+                      key={item.slug}
+                      className={`short-trip-row${
+                        idx >= 3 && !showAllShortRoutes
+                          ? " short-trip-row-mobile-hidden"
+                          : ""
+                      }`}
+                    >
                       <div className="short-days-badge">
                         <div className="short-days-top">
                           {item.days === 1 ? "DAY 1" : "DAYS"}
@@ -3945,6 +3971,19 @@ export default function GoNepalHomeClient({
                       </Link>
                     </div>
                   ))}
+                  {rows.length > 3 && (
+                    <div className="short-trips-mobile-more">
+                      <button
+                        type="button"
+                        onClick={() => setShowAllShortRoutes((prev) => !prev)}
+                        className="short-trips-more-btn"
+                      >
+                        {showAllShortRoutes
+                          ? "Show Less ↑"
+                          : `See More (${rows.length - 3} more) ↓`}
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             </section>
@@ -4879,6 +4918,128 @@ export default function GoNepalHomeClient({
           )}
         </div>
       </div>
+
+      {/* Inline Search Overlay (stays on the same page) */}
+      {searchOpen && (
+        <div
+          className="fixed inset-0 z-[1000] bg-[#0f1c2e]/60 backdrop-blur-xs flex items-start justify-center pt-16 sm:pt-24 px-3 sm:px-6"
+          onClick={() => setSearchOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Search treks and tours"
+        >
+          <div
+            className="w-full max-w-xl rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-2.5 px-4 py-3 border-b border-slate-200">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#0f766e"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className="shrink-0"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="M20 20l-3.5-3.5" />
+              </svg>
+              <input
+                ref={searchInputRef}
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search treks, tours, Everest, Pokhara, Kailash..."
+                className="flex-1 min-w-0 bg-transparent text-sm font-medium text-[#0f1c2e] placeholder:text-slate-400 outline-none"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="text-xs font-bold text-slate-500 hover:text-[#0f1c2e] px-1.5 cursor-pointer"
+                >
+                  Clear
+                </button>
+              )}
+              <button
+                type="button"
+                aria-label="Close search"
+                onClick={() => setSearchOpen(false)}
+                className="h-8 w-8 rounded-full bg-slate-100 hover:bg-slate-200 text-[#0f1c2e] flex items-center justify-center text-sm font-bold cursor-pointer shrink-0"
+              >
+                ✕
+              </button>
+            </div>
+
+            {!searchQuery.trim() && (
+              <div className="flex flex-wrap items-center gap-1.5 px-4 py-2.5 bg-slate-50 border-b border-slate-100">
+                <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 mr-1">
+                  Popular:
+                </span>
+                {["Everest", "Annapurna", "Manaslu", "Kailash", "Pokhara"].map(
+                  (tag) => (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => setSearchQuery(tag)}
+                      className="rounded-full bg-white border border-slate-200 hover:border-[#0f766e] hover:text-[#0f766e] px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 cursor-pointer transition-colors"
+                    >
+                      {tag}
+                    </button>
+                  )
+                )}
+              </div>
+            )}
+
+            <div className="max-h-[60vh] overflow-y-auto divide-y divide-slate-100">
+              {searchResults.length === 0 ? (
+                <div className="px-5 py-8 text-center space-y-1">
+                  <p className="text-sm font-bold text-[#0f1c2e]">
+                    No matches for &ldquo;{searchQuery.trim()}&rdquo;
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    Try searching Everest, Annapurna, Manaslu, Langtang, or
+                    Pokhara.
+                  </p>
+                </div>
+              ) : (
+                searchResults.map((trip) => (
+                  <Link
+                    key={trip.slug}
+                    href={`/destinations/${trip.slug}`}
+                    onClick={() => setSearchOpen(false)}
+                    className="flex items-center gap-3 px-4 py-3 hover:bg-[#eef6f5] transition-colors"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={trip.image || "/assets/everest_ebc.jpg"}
+                      alt={trip.name}
+                      className="h-12 w-14 rounded-lg object-cover shrink-0 bg-slate-200"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-bold text-[#0f1c2e] truncate">
+                        {trip.name}
+                      </div>
+                      <div className="text-[11.5px] text-slate-500 truncate mt-0.5">
+                        {trip.days} Days &bull;{" "}
+                        {trip.maxAltitude.toLocaleString()} m
+                        {trip.region ? ` · ${trip.region}` : ""}
+                      </div>
+                    </div>
+                    <span className="text-xs font-bold text-[#0f766e] shrink-0">
+                      &rarr;
+                    </span>
+                  </Link>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }
