@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" fill="none">
+  <rect width="1200" height="800" fill="#F1F5F3"/>
+  <rect x="48" y="48" width="1104" height="704" rx="24" stroke="#CBD8D1" stroke-width="3" stroke-dasharray="10 10"/>
+  <g transform="translate(540, 290)" stroke="#144D3A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="0" y="0" width="120" height="92" rx="14" fill="#E3EDE8"/>
+    <circle cx="38" cy="34" r="10" fill="#144D3A"/>
+    <path d="M14 78L48 46L74 68L92 52L108 78"/>
+  </g>
+  <text x="600" y="438" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="28" font-weight="600" fill="#144D3A">Destination Photo Pending Verification</text>
+  <text x="600" y="476" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="18" fill="#52685F">Awaiting location-verified photography review in Go Nepal Admin</text>
+</svg>

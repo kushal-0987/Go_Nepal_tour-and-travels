@@ -17,7 +17,16 @@ export default async function CategoryLandingPage({
   const category = await getCategoryBySlug(slug);
   if (!category) notFound();
 
-  const trips = await getPublishedTripsByFilter({ category: category.slug });
+  const rawTrips = await getPublishedTripsByFilter({ category: category.slug });
+  const TREK_ONLY_CATS = new Set(["trekking", "short-trek", "peak-climbing", "expeditions"]);
+  const trips =
+    slug === "tours"
+      ? rawTrips.filter(
+          (t) =>
+            !t.categories.some((c) => TREK_ONLY_CATS.has(c)) &&
+            !/\btrek\b|\bexpedition\b|\bpeak climbing\b/i.test(t.name),
+        )
+      : rawTrips;
 
   return (
     <PublicSubpageShell>

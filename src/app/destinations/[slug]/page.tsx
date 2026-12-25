@@ -3,6 +3,12 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import type { Metadata } from "next";
 import { getRelatedTrips, getTripBySlug } from "@/backend/lib/data";
+import { getAdminSession } from "@/backend/lib/auth/session";
+import {
+  getAdminPreviewTripProvinceExtras,
+  getPublishedTripProvinceExtras,
+  getTripBySlugForAdminPreview,
+} from "@/backend/lib/provinces";
 import { sanitizeRichHtml } from "@/backend/lib/html-sanitize";
 import PublicSubpageShell from "@/frontend/components/public/PublicSubpageShell";
 import PublicTrekGridCard, {
@@ -13,6 +19,7 @@ import TripSectionNavClient from "@/frontend/components/public/TripSectionNavCli
 import TripFaqAccordionClient from "@/frontend/components/public/TripFaqAccordionClient";
 import TripItineraryAccordionClient from "@/frontend/components/public/TripItineraryAccordionClient";
 import TripScrollRailClient from "@/frontend/components/public/TripScrollRailClient";
+import TripRouteStopsMapClient from "@/frontend/components/public/TripRouteStopsMapClient";
 
 export const instant = false;
 
@@ -38,6 +45,15 @@ function resolveHdTripHero(trip: {
   image?: string | null;
   categories?: string[];
 }): string {
+  // Always honor destination-specific verified province photography first
+  if (
+    trip.image &&
+    (trip.image.startsWith("/images/provinces/") ||
+      trip.image.startsWith("/assets/")) &&
+    !trip.image.includes("trip-detail-hero-bg")
+  ) {
+    return trip.image;
+  }
   const s = trip.slug.toLowerCase();
   // Exact ultra-HD match by route slug first (all 1600px–2560px wide)
   if (s.includes("ama-dablam")) return "/images/trips/hero-ama-dablam.jpg";
@@ -119,13 +135,37 @@ export async function generateMetadata({
 
 export default async function TripDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ preview?: string }>;
 }) {
   await connection();
-  const { slug } = await params;
-  const trip = await getTripBySlug(slug);
+  const [{ slug }, resolvedSearch] = await Promise.all([params, searchParams]);
+  const wantsAdminPreview = resolvedSearch?.preview === "1";
+  const adminSession = wantsAdminPreview ? await getAdminSession() : null;
+  const isAdminPreview = Boolean(adminSession && adminSession.mfaVerified);
+
+  const trip =
+    (await getTripBySlug(slug)) ??
+    (isAdminPreview ? await getTripBySlugForAdminPreview(slug) : null);
   if (!trip) notFound();
+
+  const extras = isAdminPreview
+    ? await getAdminPreviewTripProvinceExtras(slug)
+    : await getPublishedTripProvinceExtras(slug);
+
+  const showPrice =
+    extras ? extras.priceConfirmed && trip.price > 0 : trip.price > 0;
+  const showAltitude =
+    extras ? extras.altitudeApplies && trip.maxAltitude > 0 : trip.maxAltitude > 0;
+  const showDifficulty = extras ? extras.difficultyApproved : true;
+  const durationLabel =
+    trip.days === 1
+      ? "1 Day"
+      : extras?.durationNights && extras.durationNights > 0
+      ? `${extras.durationNights}N / ${trip.days}D`
+      : `${trip.days} ${trip.days === 1 ? "Day" : "Days"}`;
 
   const related = await getRelatedTrips(
     trip.slug,
@@ -133,46 +173,51 @@ export default async function TripDetailPage({
     trip.categories,
     3
   );
-  const usdPrice = resolveDisplayUsd(trip);
+  const usdPrice = showPrice ? resolveDisplayUsd(trip) : 0;
   const seasonLabel = formatSeasons(trip.seasonMonths);
   const galleryImages =
     trip.gallery && trip.gallery.length > 0
       ? trip.gallery
-      : [trip.image || "/assets/everest_ebc.jpg"];
+      : [trip.image || "/images/provinces/image-pending-verification.svg"];
 
-  const heroImageSrc = resolveHdTripHero(trip);
+  const heroImageSrc =
+    extras && !extras.imageVerified
+      ? "/images/provinces/image-pending-verification.svg"
+      : resolveHdTripHero(trip);
 
   return (
     <PublicSubpageShell>
-      {/* 1. EXACT REFERENCE PATTERN HERO: WHITE LEFT + CRISP ROUTE-SPECIFIC HD PEAK RIGHT */}
-      <section className="relative min-h-[400px] sm:min-h-[440px] flex items-center overflow-hidden bg-white border-b border-slate-200/80">
-        {/* Verified Route-Specific High-Resolution Himalayan Photo on Right */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={heroImageSrc}
-          alt={trip.name}
-          className="absolute inset-0 h-full w-full object-cover object-[76%_35%]"
-        />
-
-        {/* Solid white across left text area feathering smoothly into crystal-clear peak on right */}
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            background:
-              "linear-gradient(90deg, #ffffff 0%, #ffffff 42%, rgba(255,255,255,0.92) 48%, rgba(255,255,255,0.35) 55%, rgba(255,255,255,0) 62%)",
-          }}
-        />
-        {/* Mobile readability overlay */}
-        <div
-          className="absolute inset-0 pointer-events-none sm:hidden"
-          style={{
-            background:
-              "linear-gradient(180deg, rgba(255,255,255,0.96) 0%, rgba(255,255,255,0.88) 70%, rgba(255,255,255,0.5) 100%)",
-          }}
-        />
+      {/* Admin-only Draft Preview Banner */}
+      {extras && !extras.isPublished && isAdminPreview && (
+        <div className="bg-amber-50 border-b border-amber-300 px-4 py-3 text-center text-xs sm:text-sm font-semibold text-amber-950">
+          Admin Draft Preview — This package is{" "}
+          <span className="uppercase">{extras.workflowStage}</span>
+          {extras.sourceStatus ? ` (${extras.sourceStatus.replace(/_/g, " ")})` : ""}{" "}
+          and is <strong>not visible to the public</strong>.
+        </div>
+      )}
+      {/* 1. SEAMLESS FULL-WIDTH HERO: WHITE TEXT LEFT + FULL CLEAR SUBJECT RIGHT */}
+      <section className="relative min-h-[420px] sm:min-h-[460px] flex items-center overflow-hidden bg-white border-b border-slate-200/80">
+        {/* Right-anchored photo panel so the ENTIRE subject (even left-of-center temples/palaces) sits crystal-clear */}
+        <div className="hidden sm:block absolute inset-y-0 right-0 w-[62%] overflow-hidden">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={heroImageSrc}
+            alt={trip.name}
+            className="h-full w-full object-cover object-center"
+          />
+          {/* Very narrow left-edge feather (0% -> 16%) blending smoothly into white text area */}
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background:
+                "linear-gradient(90deg, #ffffff 0%, rgba(255,255,255,0.72) 5%, rgba(255,255,255,0.22) 11%, rgba(255,255,255,0) 16%)",
+            }}
+          />
+        </div>
 
         <div className="relative z-10 mx-auto w-full max-w-[1320px] px-4 sm:px-6 py-8 sm:py-12">
-          <div className="max-w-[540px] min-w-0">
+          <div className="max-w-[500px] min-w-0">
             {/* Breadcrumb with Home Icon */}
             <nav
               aria-label="Breadcrumb"
@@ -215,20 +260,36 @@ export default async function TripDetailPage({
               <span className="font-bold text-[#0f1c2e]">{trip.name}</span>
             </nav>
 
-            {/* Pill Badge */}
-            <span className="inline-flex items-center gap-2 rounded-full bg-[#e6f4f1] px-3.5 py-1.5 text-xs font-bold text-[#0f766e] mb-4">
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-              >
-                <path d="M3 20h18L14 6l-4 7-3-4-4 11z" />
-              </svg>
-              {trip.badge || "Most Popular Trek"}
-            </span>
+            {/* Pill Badge + Province Badges */}
+            <div className="flex flex-wrap items-center gap-2 mb-4">
+              <span className="inline-flex items-center gap-2 rounded-full bg-[#e6f4f1] px-3.5 py-1.5 text-xs font-bold text-[#0f766e]">
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                >
+                  <path d="M3 20h18L14 6l-4 7-3-4-4 11z" />
+                </svg>
+                {extras?.packageType || trip.badge || "Most Popular Trek"}
+              </span>
+              {extras?.provinceBadges.map((pb) => (
+                <Link
+                  key={pb.slug}
+                  href={`/provinces/${pb.slug}`}
+                  className="inline-flex items-center gap-1 rounded-full border border-[#0f524a]/25 bg-white px-3 py-1 text-[11px] font-bold text-[#0f524a] hover:bg-[#e6f4f1] transition-colors"
+                >
+                  <span>{pb.officialName}</span>
+                  {pb.relationType !== "PRIMARY" && (
+                    <span className="text-[10px] opacity-75">
+                      · {pb.relationType === "CROSS_PROVINCE" ? "Cross-Prov." : "Stop"}
+                    </span>
+                  )}
+                </Link>
+              ))}
+            </div>
 
             {/* Refined Bold Display Headline (avoids duplicate "– X Days") */}
             <h1 className="font-sans text-[1.9rem] sm:text-[3.15rem] font-extrabold tracking-[-0.03em] leading-[1.1] text-[#0f1c2e] break-words">
@@ -250,28 +311,30 @@ export default async function TripDetailPage({
 
             {/* 3 Inline Telemetry Items with Clean Neutral Monochrome Icons */}
             <div className="mt-7 flex flex-wrap items-center gap-6 sm:gap-8">
-              <div className="flex items-center gap-3">
-                <span className="h-11 w-11 rounded-full bg-slate-100 border border-slate-200/90 text-[#0f1c2e] grid place-items-center shrink-0">
-                  <svg
-                    width="19"
-                    height="19"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                  >
-                    <path d="M3 20h18L14 6l-4 7-3-4-4 11z" />
-                  </svg>
-                </span>
-                <div>
-                  <strong className="block text-sm font-extrabold text-[#0f1c2e]">
-                    {trip.maxAltitude.toLocaleString("en-US")} m
-                  </strong>
-                  <span className="block text-[11px] font-medium text-slate-500">
-                    Max Altitude
+              {showAltitude && (
+                <div className="flex items-center gap-3">
+                  <span className="h-11 w-11 rounded-full bg-slate-100 border border-slate-200/90 text-[#0f1c2e] grid place-items-center shrink-0">
+                    <svg
+                      width="19"
+                      height="19"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                    >
+                      <path d="M3 20h18L14 6l-4 7-3-4-4 11z" />
+                    </svg>
                   </span>
+                  <div>
+                    <strong className="block text-sm font-extrabold text-[#0f1c2e]">
+                      {trip.maxAltitude.toLocaleString("en-US")} m
+                    </strong>
+                    <span className="block text-[11px] font-medium text-slate-500">
+                      Max Altitude
+                    </span>
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div className="flex items-center gap-3">
                 <span className="h-11 w-11 rounded-full bg-slate-100 border border-slate-200/90 text-[#0f1c2e] grid place-items-center shrink-0">
@@ -289,7 +352,7 @@ export default async function TripDetailPage({
                 </span>
                 <div>
                   <strong className="block text-sm font-extrabold text-[#0f1c2e]">
-                    {trip.days} {trip.days === 1 ? "Day" : "Days"}
+                    {durationLabel}
                   </strong>
                   <span className="block text-[11px] font-medium text-slate-500">
                     Duration
@@ -297,29 +360,54 @@ export default async function TripDetailPage({
                 </div>
               </div>
 
-              <div className="flex items-center gap-3">
-                <span className="h-11 w-11 rounded-full bg-slate-100 border border-slate-200/90 text-[#0f1c2e] grid place-items-center shrink-0">
-                  <svg
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.4"
-                  >
-                    <path d="M18 20V10M12 20V4M6 20v-6" />
-                  </svg>
-                </span>
-                <div>
-                  <strong className="block text-sm font-extrabold text-[#0f1c2e]">
-                    {trip.difficulty}
-                  </strong>
-                  <span className="block text-[11px] font-medium text-slate-500">
-                    Difficulty
+              {showDifficulty && (
+                <div className="flex items-center gap-3">
+                  <span className="h-11 w-11 rounded-full bg-slate-100 border border-slate-200/90 text-[#0f1c2e] grid place-items-center shrink-0">
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.4"
+                    >
+                      <path d="M18 20V10M12 20V4M6 20v-6" />
+                    </svg>
                   </span>
+                  <div>
+                    <strong className="block text-sm font-extrabold text-[#0f1c2e]">
+                      {trip.difficulty}
+                    </strong>
+                    <span className="block text-[11px] font-medium text-slate-500">
+                      Difficulty
+                    </span>
+                  </div>
                 </div>
-              </div>
+              )}
+
+              {!showPrice && (
+                <div className="flex items-center gap-3">
+                  <div>
+                    <strong className="block text-sm font-extrabold text-[#0f524a]">
+                      Request a quote
+                    </strong>
+                    <span className="block text-[11px] font-medium text-slate-500">
+                      Custom Tariff
+                    </span>
+                  </div>
+                </div>
+              )}
             </div>
+          </div>
+
+          {/* Mobile uncut clear photo directly beneath headline specs */}
+          <div className="sm:hidden mt-6 w-full overflow-hidden rounded-2xl border border-slate-200/80 aspect-[16/10] bg-slate-100">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={heroImageSrc}
+              alt={trip.name}
+              className="h-full w-full object-cover object-center"
+            />
           </div>
         </div>
       </section>
@@ -328,6 +416,9 @@ export default async function TripDetailPage({
       <TripSectionNavClient
         tabs={[
           { id: "overview", label: "Overview" },
+          ...(extras && extras.routeStops.length > 0
+            ? [{ id: "route-map", label: "Route Map" }]
+            : []),
           { id: "facts", label: "Trip Facts" },
           ...(trip.highlights.length > 0
             ? [{ id: "highlights", label: "Highlights" }]
@@ -350,6 +441,9 @@ export default async function TripDetailPage({
       <TripScrollRailClient
         tabs={[
           { id: "overview", label: "Overview" },
+          ...(extras && extras.routeStops.length > 0
+            ? [{ id: "route-map", label: "Route Map" }]
+            : []),
           { id: "facts", label: "Trip Facts" },
           ...(trip.highlights.length > 0
             ? [{ id: "highlights", label: "Highlights" }]
@@ -410,6 +504,64 @@ export default async function TripDetailPage({
               the way.
             </p>
           </div>
+
+          {/* Sibling Route Variants Selector */}
+          {extras && extras.siblingVariants.length > 0 && (
+            <section
+              id="route-variants"
+              className="rounded-2xl border border-[#0f766e]/20 bg-[#f6fbfa] p-5 sm:p-6 space-y-3"
+            >
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#0f766e]">
+                  Other Verified Route Variants
+                </p>
+                <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#0f1c2e] mt-0.5">
+                  Compare Similar Journeys
+                </h2>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {extras.siblingVariants.map((sib) => (
+                  <Link
+                    key={sib.id}
+                    href={
+                      sib.isPublished
+                        ? `/destinations/${sib.slug}`
+                        : `/destinations/${sib.slug}?preview=1`
+                    }
+                    className="rounded-xl border border-slate-200 bg-white p-4 hover:border-[#0f766e] transition-colors block"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <strong className="text-sm font-bold text-[#0f1c2e]">
+                        {sib.name}
+                      </strong>
+                      <span className="shrink-0 rounded-full bg-[#e6f4f1] px-2.5 py-0.5 text-[10px] font-bold text-[#0f524a]">
+                        {sib.durationNights && sib.durationNights > 0
+                          ? `${sib.durationNights}N / ${sib.days}D`
+                          : `${sib.days}D`}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[11px] font-semibold text-[#0f766e]">
+                      {sib.packageType} · {sib.startPoint} → {sib.endPoint}
+                    </p>
+                    {sib.variantDifference && (
+                      <p className="mt-1.5 text-xs text-slate-600 leading-relaxed">
+                        {sib.variantDifference}
+                      </p>
+                    )}
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* Ordered Route Stops & Coordinate Pin Map */}
+          {extras && (extras.routeStops.length > 0 || extras.routeSummary) && (
+            <TripRouteStopsMapClient
+              stops={extras.routeStops}
+              routeSummary={extras.routeSummary}
+              tripName={trip.name}
+            />
+          )}
 
           {/* Trip Facts — Colorful Icons, Open Layout */}
           <div
@@ -944,13 +1096,13 @@ export default async function TripDetailPage({
               {galleryImages.slice(0, 6).map((imgUrl, idx) => (
                 <div
                   key={idx}
-                  className="h-48 rounded-2xl overflow-hidden bg-slate-900 shadow-sm"
+                  className="aspect-[16/10] rounded-2xl overflow-hidden bg-slate-100 shadow-sm border border-slate-200/70"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={imgUrl}
                     alt={`${trip.name} view ${idx + 1}`}
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-cover object-center"
                   />
                 </div>
               ))}
@@ -973,6 +1125,27 @@ export default async function TripDetailPage({
               office before departure ({trip.start} &rarr; {trip.end}).
             </p>
           </div>
+
+          {/* Grounded Image Attribution Note */}
+          {extras && extras.imageVerified && extras.imageProvider && (
+            <p className="text-[11px] text-slate-500">
+              Photo credit: {extras.imageProvider}
+              {extras.imageLicense ? ` (${extras.imageLicense})` : ""}
+              {extras.imageSourceUrl ? (
+                <>
+                  {" · "}
+                  <a
+                    href={extras.imageSourceUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline hover:text-[#0f766e]"
+                  >
+                    Source
+                  </a>
+                </>
+              ) : null}
+            </p>
+          )}
 
           {/* FAQs — Styled Q.1 / Ans. Accordion */}
           {trip.faqs.length > 0 && <TripFaqAccordionClient faqs={trip.faqs} />}
