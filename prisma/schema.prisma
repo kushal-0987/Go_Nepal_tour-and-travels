@@ -259,6 +259,14 @@ model Trip {
   isTopTrek       Boolean  @default(false)
   featuredOrder   Int      @default(0)
 
+  // Popular Discovery & Priority Tour Controls (Additive)
+  isPopular       Boolean  @default(false)
+  popularGroup    String?
+  popularTier     String?
+  popularOrder    Int      @default(0)
+  popularNote     String?
+  isPriorityTour  Boolean  @default(false)
+
   // Province-Wise Catalogue, Route Variants & Editorial Workflow (Additive)
   workflowStage        PackageWorkflowStage @default(DRAFT)
   sourceStatus         PackageSourceStatus?
@@ -1047,6 +1055,9 @@ model Province {
   identitySummary  String?  @db.Text
   thumbnailImage   String
   thumbnailSubject String?
+  cardTagline      String?
+  toursCoverImage  String?
+  treksCoverImage  String?
   featuredTripId   String?
   sortOrder        Int      @default(0)
   isActive         Boolean  @default(true)

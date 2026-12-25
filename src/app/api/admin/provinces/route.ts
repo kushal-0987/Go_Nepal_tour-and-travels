@@ -53,6 +53,9 @@ const patchProvinceSchema = z.object({
   featuredTripId: z.string().trim().nullable().optional(),
   shortDescription: z.string().trim().min(5).optional(),
   thumbnailImage: z.string().trim().min(1).optional(),
+  cardTagline: z.string().trim().nullable().optional(),
+  toursCoverImage: z.string().trim().nullable().optional(),
+  treksCoverImage: z.string().trim().nullable().optional(),
 });
 
 export async function PATCH(request: Request) {
@@ -69,7 +72,15 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const { provinceSlug, featuredTripId, shortDescription, thumbnailImage } = parsed.data;
+    const {
+      provinceSlug,
+      featuredTripId,
+      shortDescription,
+      thumbnailImage,
+      cardTagline,
+      toursCoverImage,
+      treksCoverImage,
+    } = parsed.data;
     const province = await prisma.province.findUnique({
       where: { slug: provinceSlug },
     });
@@ -102,10 +113,13 @@ export async function PATCH(request: Request) {
         ...(featuredTripId !== undefined ? { featuredTripId } : {}),
         ...(shortDescription !== undefined ? { shortDescription } : {}),
         ...(thumbnailImage !== undefined ? { thumbnailImage } : {}),
+        ...(cardTagline !== undefined ? { cardTagline } : {}),
+        ...(toursCoverImage !== undefined ? { toursCoverImage } : {}),
+        ...(treksCoverImage !== undefined ? { treksCoverImage } : {}),
       },
     });
 
-    revalidatePublicCatalog([`/provinces/${province.slug}`]);
+    revalidatePublicCatalog(["/", "/provinces", "/popular", `/provinces/${province.slug}`]);
     return NextResponse.json({ ok: true, province: updated });
   } catch (err) {
     console.error("PATCH /api/admin/provinces error:", err);

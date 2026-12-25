@@ -199,6 +199,12 @@ export interface AdminTripEditorDTO {
   isFeatured: boolean;
   isTopTrek?: boolean;
   featuredOrder: number;
+  isPopular?: boolean;
+  popularGroup?: string | null;
+  popularTier?: string | null;
+  popularOrder?: number;
+  popularNote?: string | null;
+  isPriorityTour?: boolean;
   workflowStage?: WorkflowStageValue;
   sourceStatus?: SourceStatusValue | null;
   catalogueCode?: string | null;
@@ -337,6 +343,12 @@ interface TripFormState {
   isFeatured: boolean;
   isTopTrek: boolean;
   featuredOrder: string;
+  isPopular: boolean;
+  popularGroup: string;
+  popularTier: string;
+  popularOrder: string;
+  popularNote: string;
+  isPriorityTour: boolean;
   provinceRoute: ProvinceRouteFieldsState;
   metaTitle: string;
   metaDescription: string;
@@ -437,6 +449,12 @@ function buildInitialFormState(
       isFeatured: false,
       isTopTrek: false,
       featuredOrder: "0",
+      isPopular: false,
+      popularGroup: "popular_tour",
+      popularTier: "",
+      popularOrder: "0",
+      popularNote: "",
+      isPriorityTour: false,
       provinceRoute: {
         workflowStage: "DRAFT",
         sourceStatus: "PROPOSED",
@@ -550,6 +568,12 @@ function buildInitialFormState(
     isFeatured: trip.isFeatured,
     isTopTrek: Boolean(trip.isTopTrek),
     featuredOrder: String(trip.featuredOrder),
+    isPopular: Boolean(trip.isPopular),
+    popularGroup: trip.popularGroup ?? "popular_tour",
+    popularTier: trip.popularTier ?? "",
+    popularOrder: String(trip.popularOrder ?? 0),
+    popularNote: trip.popularNote ?? "",
+    isPriorityTour: Boolean(trip.isPriorityTour),
     provinceRoute: {
       workflowStage: trip.workflowStage ?? (trip.isPublished ? "PUBLISHED" : "DRAFT"),
       sourceStatus: trip.sourceStatus ?? "",
@@ -1932,6 +1956,15 @@ export default function AdminTripEditorClient({
       isFeatured: form.isFeatured,
       isTopTrek: form.isTopTrek,
       featuredOrder: Number.parseInt(form.featuredOrder || "0", 10) || 0,
+      isPopular: form.isPopular,
+      popularGroup: form.isPopular ? form.popularGroup || null : null,
+      popularTier:
+        form.isPopular && form.popularGroup === "popular_trek"
+          ? form.popularTier || null
+          : null,
+      popularOrder: Number.parseInt(form.popularOrder || "0", 10) || 0,
+      popularNote: form.popularNote.trim() || null,
+      isPriorityTour: form.isPriorityTour,
       workflowStage: nextPublished
         ? "PUBLISHED"
         : form.provinceRoute.workflowStage,
@@ -3073,7 +3106,127 @@ export default function AdminTripEditorClient({
                   />
                 </div>
               )}
+
+              <label className="flex items-center gap-2 text-sm font-medium text-[#0f1c2e] cursor-pointer">
+                <input
+                  type="checkbox"
+                  disabled={!canWrite}
+                  checked={form.isPriorityTour}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      isPriorityTour: e.target.checked,
+                    }))
+                  }
+                  className="h-4 w-4 accent-[#0f766e]"
+                />
+                <span>Priority Tour (Include in Tours tab)</span>
+              </label>
+
+              <label className="flex items-center gap-2 text-sm font-medium text-[#0f1c2e] cursor-pointer">
+                <input
+                  type="checkbox"
+                  disabled={!canWrite}
+                  checked={form.isPopular}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      isPopular: e.target.checked,
+                    }))
+                  }
+                  className="h-4 w-4 accent-[#0f766e]"
+                />
+                <span>Show in /popular &amp; Popular Navbar Menu</span>
+              </label>
             </div>
+
+            {form.isPopular && (
+              <div className="mt-4 grid grid-cols-1 sm:grid-cols-4 gap-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+                <div>
+                  <label className={LABEL_CLS}>Popular Section</label>
+                  <select
+                    disabled={!canWrite}
+                    value={form.popularGroup}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        popularGroup: e.target.value,
+                      }))
+                    }
+                    className={INPUT_CLS}
+                  >
+                    <option value="popular_tour">Popular Tours</option>
+                    <option value="popular_trek">Popular Treks</option>
+                    <option value="regional_favourite">
+                      More Places to Explore
+                    </option>
+                  </select>
+                </div>
+
+                {form.popularGroup === "popular_trek" && (
+                  <div>
+                    <label className={LABEL_CLS}>Trek Tier</label>
+                    <select
+                      disabled={!canWrite}
+                      value={form.popularTier}
+                      onChange={(e) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          popularTier: e.target.value,
+                        }))
+                      }
+                      className={INPUT_CLS}
+                    >
+                      <option value="">None</option>
+                      <option value="classic">Classic Popular</option>
+                      <option value="accessible">Shorter / Accessible</option>
+                      <option value="specialist">Extended / Specialist</option>
+                    </select>
+                  </div>
+                )}
+
+                <div>
+                  <label className={LABEL_CLS}>Popular Order</label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={999}
+                    disabled={!canWrite}
+                    value={form.popularOrder}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        popularOrder: e.target.value,
+                      }))
+                    }
+                    className={INPUT_CLS}
+                  />
+                </div>
+
+                <div
+                  className={
+                    form.popularGroup === "popular_trek"
+                      ? "sm:col-span-4"
+                      : "sm:col-span-2"
+                  }
+                >
+                  <label className={LABEL_CLS}>Popular Highlight Note</label>
+                  <input
+                    type="text"
+                    disabled={!canWrite}
+                    value={form.popularNote}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        popularNote: e.target.value,
+                      }))
+                    }
+                    placeholder="e.g. 272,923 visitors (FY 2025/26) · Jeep safari & Tharu heritage"
+                    className={INPUT_CLS}
+                  />
+                </div>
+              </div>
+            )}
           </section>
 
           {/* Editorial Copy */}

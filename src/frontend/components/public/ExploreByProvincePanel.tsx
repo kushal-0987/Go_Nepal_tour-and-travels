@@ -18,22 +18,6 @@ const ALL_FILTER_CHIPS: ProvincePackageTypeFilter[] = [
   "Adventure",
 ];
 
-const PRIORITY_TOUR_SLUGS = new Set([
-  "kalinchowk-dolakha-bhimsen-tour",
-  "sailung-ridge-short-tour",
-  "aama-yangri-helambu-short-trek",
-  "chitwan-lumbini-combined-circuit",
-  "pathibhara-kanyam-ilam-tour",
-  "pathibhara-kanyam-bhedetar-extended-tour",
-  "supa-deurali-swargadwari-pilgrimage",
-  "badimalika-pilgrimage-trek",
-  "rara-lake-by-air-tour",
-  "manakamana-chhabdi-barahi-pilgrimage",
-  "pokhara-dhorpatan-baglung-kalika-tour",
-  "ghandruk-sikles-gurung-villages-tour",
-  "ghandruk-sikles-khumai-danda-combined-draft",
-]);
-
 const TOUR_ONLY_TYPES = new Set<ProvinceRouteCardDTO["packageType"]>([
   "Tours",
   "Pilgrimage",
@@ -136,13 +120,13 @@ export default function ExploreByProvincePanel({
       ? provinces.map((p) => {
           const tourRoutes = p.routes.filter(
             (r) =>
-              PRIORITY_TOUR_SLUGS.has(r.slug) ||
+              Boolean(r.isPriorityTour) ||
               (TOUR_ONLY_TYPES.has(r.packageType) &&
                 !/\btrek\b|\bexpedition\b|\bpeak climbing\b/i.test(r.name)),
           );
           const featured =
             p.featuredRoute &&
-            (PRIORITY_TOUR_SLUGS.has(p.featuredRoute.slug) ||
+            (Boolean(p.featuredRoute.isPriorityTour) ||
               (TOUR_ONLY_TYPES.has(p.featuredRoute.packageType) &&
                 !/\btrek\b|\bexpedition\b|\bpeak climbing\b/i.test(p.featuredRoute.name)))
               ? p.featuredRoute

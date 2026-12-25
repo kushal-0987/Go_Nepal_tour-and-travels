@@ -58,6 +58,7 @@ export interface ProvinceRouteCardDTO {
   packageType: Exclude<ProvincePackageTypeFilter, "All">;
   isFeatured: boolean;
   featuredOrder: number;
+  isPriorityTour?: boolean;
   primaryProvinceSlug: string | null;
   provinceBadges: ProvinceBadgeDTO[];
 }
@@ -84,6 +85,9 @@ export interface ProvinceDiscoveryItemDTO {
   identitySummary: string | null;
   thumbnailImage: string;
   thumbnailSubject: string | null;
+  cardTagline: string | null;
+  toursCoverImage: string | null;
+  treksCoverImage: string | null;
   sortOrder: number;
   routeCount: number;
   featuredRoute: ProvinceRouteCardDTO | null;
@@ -312,6 +316,9 @@ export async function getProvincesDiscoveryPayload(): Promise<ProvinceDiscoveryI
         identitySummary: p.identitySummary,
         thumbnailImage: p.thumbnailImage,
         thumbnailSubject: p.thumbnailSubject,
+        cardTagline: null,
+        toursCoverImage: null,
+        treksCoverImage: null,
         sortOrder: p.sortOrder,
         routeCount: 0,
         featuredRoute: null,
@@ -352,6 +359,7 @@ export async function getProvincesDiscoveryPayload(): Promise<ProvinceDiscoveryI
           packageType: inferPackageType(t),
           isFeatured: t.isFeatured,
           featuredOrder: t.featuredOrder,
+          isPriorityTour: t.isPriorityTour,
           primaryProvinceSlug: t.primaryProvince?.slug ?? null,
           provinceBadges: t.provinces.map((tp) => ({
             slug: tp.province.slug,
@@ -378,6 +386,9 @@ export async function getProvincesDiscoveryPayload(): Promise<ProvinceDiscoveryI
         identitySummary: prov.identitySummary,
         thumbnailImage: prov.thumbnailImage,
         thumbnailSubject: prov.thumbnailSubject,
+        cardTagline: prov.cardTagline,
+        toursCoverImage: prov.toursCoverImage,
+        treksCoverImage: prov.treksCoverImage,
         sortOrder: prov.sortOrder,
         routeCount: sortedRoutes.length,
         featuredRoute,
@@ -407,6 +418,9 @@ export async function getProvincesDiscoveryPayload(): Promise<ProvinceDiscoveryI
       identitySummary: p.identitySummary,
       thumbnailImage: p.thumbnailImage,
       thumbnailSubject: p.thumbnailSubject,
+      cardTagline: null,
+      toursCoverImage: null,
+      treksCoverImage: null,
       sortOrder: p.sortOrder,
       routeCount: 0,
       featuredRoute: null,

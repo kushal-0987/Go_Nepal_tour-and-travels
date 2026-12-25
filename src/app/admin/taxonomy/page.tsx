@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { requireAdmin, hasAdminPermission } from "@/backend/lib/auth/guards";
 import { getAdminTaxonomyWithCounts } from "@/backend/lib/admin-taxonomy";
 import AdminTaxonomyClient from "@/backend/admin/AdminTaxonomyClient";
+import AdminProvinceCardsPanel from "@/backend/admin/AdminProvinceCardsPanel";
 
 async function AdminTaxonomyGate() {
   const auth = await requireAdmin({ permission: "trips:read" });
@@ -9,19 +10,24 @@ async function AdminTaxonomyGate() {
   const canWrite = hasAdminPermission(auth.admin.role, "trips:write");
 
   return (
-    <AdminTaxonomyClient
-      admin={{
-        id: auth.admin.id,
-        email: auth.admin.email,
-        name: auth.admin.name,
-        role: auth.admin.role,
-      }}
-      permissions={auth.permissions}
-      canWrite={canWrite}
-      initialCountries={data.countries}
-      initialCategories={data.categories}
-      initialRegions={data.regions}
-    />
+    <div className="space-y-6">
+      <AdminTaxonomyClient
+        admin={{
+          id: auth.admin.id,
+          email: auth.admin.email,
+          name: auth.admin.name,
+          role: auth.admin.role,
+        }}
+        permissions={auth.permissions}
+        canWrite={canWrite}
+        initialCountries={data.countries}
+        initialCategories={data.categories}
+        initialRegions={data.regions}
+      />
+      <div className="mx-auto max-w-[1400px] px-4 sm:px-6 pb-10">
+        <AdminProvinceCardsPanel />
+      </div>
+    </div>
   );
 }
 

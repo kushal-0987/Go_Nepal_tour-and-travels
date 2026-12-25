@@ -227,6 +227,18 @@ export const tripCreateSchema = z.object({
   isFeatured: z.boolean().optional().default(false),
   isTopTrek: z.boolean().optional().default(false),
   featuredOrder: z.coerce.number().int().min(0).optional().default(0),
+  isPopular: z.boolean().optional().default(false),
+  popularGroup: z
+    .enum(["popular_tour", "popular_trek", "regional_favourite"])
+    .nullable()
+    .optional(),
+  popularTier: z
+    .enum(["classic", "accessible", "specialist"])
+    .nullable()
+    .optional(),
+  popularOrder: z.coerce.number().int().min(0).optional().default(0),
+  popularNote: optionalUnlimitedString,
+  isPriorityTour: z.boolean().optional().default(false),
   workflowStage: z
     .enum(["DRAFT", "NEEDS_REVIEW", "APPROVED", "PUBLISHED", "ARCHIVED"])
     .optional()
@@ -338,6 +350,18 @@ export const tripPatchSchema = z.object({
   isFeatured: z.boolean().optional(),
   isTopTrek: z.boolean().optional(),
   featuredOrder: z.coerce.number().int().min(0).optional(),
+  isPopular: z.boolean().optional(),
+  popularGroup: z
+    .enum(["popular_tour", "popular_trek", "regional_favourite"])
+    .nullable()
+    .optional(),
+  popularTier: z
+    .enum(["classic", "accessible", "specialist"])
+    .nullable()
+    .optional(),
+  popularOrder: z.coerce.number().int().min(0).optional(),
+  popularNote: optionalUnlimitedString,
+  isPriorityTour: z.boolean().optional(),
   workflowStage: z
     .enum(["DRAFT", "NEEDS_REVIEW", "APPROVED", "PUBLISHED", "ARCHIVED"])
     .optional(),

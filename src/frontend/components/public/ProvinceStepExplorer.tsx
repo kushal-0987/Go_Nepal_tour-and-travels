@@ -7,22 +7,6 @@ import type {
   ProvinceRouteCardDTO,
 } from "@/backend/lib/provinces";
 
-const PRIORITY_TOUR_SLUGS = new Set([
-  "kalinchowk-dolakha-bhimsen-tour",
-  "sailung-ridge-short-tour",
-  "aama-yangri-helambu-short-trek",
-  "chitwan-lumbini-combined-circuit",
-  "pathibhara-kanyam-ilam-tour",
-  "pathibhara-kanyam-bhedetar-extended-tour",
-  "supa-deurali-swargadwari-pilgrimage",
-  "badimalika-pilgrimage-trek",
-  "rara-lake-by-air-tour",
-  "manakamana-chhabdi-barahi-pilgrimage",
-  "pokhara-dhorpatan-baglung-kalika-tour",
-  "ghandruk-sikles-gurung-villages-tour",
-  "ghandruk-sikles-khumai-danda-combined-draft",
-]);
-
 const TOUR_TYPES = new Set<ProvinceRouteCardDTO["packageType"]>([
   "Tours",
   "Pilgrimage",
@@ -30,7 +14,7 @@ const TOUR_TYPES = new Set<ProvinceRouteCardDTO["packageType"]>([
 ]);
 
 function isTourRoute(r: ProvinceRouteCardDTO): boolean {
-  if (PRIORITY_TOUR_SLUGS.has(r.slug)) return true;
+  if (r.isPriorityTour) return true;
   if (/\btrek\b|\bexpedition\b|\bpeak climbing\b/i.test(r.name)) return false;
   return TOUR_TYPES.has(r.packageType);
 }
@@ -57,47 +41,6 @@ function formatMetaLine(route: ProvinceRouteCardDTO): string {
   parts.push(route.packageType);
   return parts.join(" • ");
 }
-
-const PROVINCE_TAGLINES: Record<string, string> = {
-  gandaki: "Majestic mountains, scenic lakes and unforgettable trails.",
-  koshi: "Explore the eastern hills and iconic landscapes.",
-  bagmati: "From Kathmandu’s heritage to Himalayan foothills.",
-  lumbini: "Walk through the birthplace of Lord Buddha.",
-  sudurpashchim: "Untouched beauty in Nepal’s far west.",
-  madhesh: "Flatlands, culture and warm hospitality.",
-  karnali: "Remote trails and untouched wilderness.",
-};
-
-const PROVINCE_TRACK_IMAGES: Record<string, { tours: string; treks: string }> = {
-  koshi: {
-    tours: "/images/provinces/koshi-kanyam-tea.jpg",
-    treks: "/images/trips/peak.jpg",
-  },
-  gandaki: {
-    tours: "/assets/pokhara-phewa-upright.jpg",
-    treks: "/assets/annapurna_abc.jpg",
-  },
-  bagmati: {
-    tours: "/assets/tour-ktm-valley-heritage.jpg",
-    treks: "/assets/trek-langtang.jpg",
-  },
-  lumbini: {
-    tours: "/images/provinces/lumbini-maya-devi.jpg",
-    treks: "/images/provinces/lumbini-swargadwari.jpg",
-  },
-  sudurpashchim: {
-    tours: "/images/provinces/sudurpashchim-shuklaphanta.jpg",
-    treks: "/images/provinces/sudurpashchim-badimalika.jpg",
-  },
-  madhesh: {
-    tours: "/images/provinces/madhesh-janaki-mandir.jpg",
-    treks: "/images/trips/foothills.jpg",
-  },
-  karnali: {
-    tours: "/images/provinces/karnali-rara-lake.jpg",
-    treks: "/images/provinces/shey-phoksundo-lake.jpg",
-  },
-};
 
 function sortFeatured(routes: ProvinceRouteCardDTO[]): ProvinceRouteCardDTO[] {
   return [...routes].sort((a, b) => {
@@ -180,18 +123,14 @@ export default function ProvinceStepExplorer({
     [activeProvince],
   );
 
-  const provinceTrackImgs = activeProvince
-    ? PROVINCE_TRACK_IMAGES[activeProvince.slug]
-    : undefined;
-
   const toursCoverImage =
-    provinceTrackImgs?.tours ??
+    activeProvince?.toursCoverImage ??
     provinceTours[0]?.image ??
     activeProvince?.thumbnailImage ??
     "/assets/tour-ktm-valley-heritage.jpg";
 
   const treksCoverImage =
-    provinceTrackImgs?.treks ??
+    activeProvince?.treksCoverImage ??
     provinceTreks[0]?.image ??
     activeProvince?.thumbnailImage ??
     "/images/trips/peak.jpg";
@@ -211,7 +150,7 @@ export default function ProvinceStepExplorer({
       <div className="pse-rail" role="tablist" aria-label="All 7 provinces of Nepal">
         {sortedProvinces.map((prov, idx) => {
           const isActive = activeProvince?.slug === prov.slug;
-          const tagline = PROVINCE_TAGLINES[prov.slug] ?? prov.shortDescription;
+          const tagline = prov.cardTagline || prov.shortDescription;
           return (
             <button
               key={prov.slug}
