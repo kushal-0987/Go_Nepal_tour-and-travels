@@ -463,6 +463,1060 @@
       color: #0f1c2e;
     }
 
+    /* Compact 2-Column Popular Tours & Treks Mega Menu */
+    .nav-popular-mega-card {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 20px 24px;
+      border-radius: 20px;
+      background: #ffffff;
+      border: 1px solid rgba(15, 28, 46, 0.08);
+      box-shadow: 0 18px 46px rgba(15, 28, 46, 0.1);
+      color: #0f1c2e;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .nav-popular-mega-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+
+    .nav-popular-mega-col-divider {
+      border-left: 1px solid rgba(15, 28, 46, 0.08);
+      padding-left: 24px;
+    }
+
+    .nav-popular-mega-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .nav-popular-eyebrow {
+      display: block;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #0f766e;
+    }
+
+    .nav-popular-mega-head h4 {
+      font-family: var(--font-serif);
+      font-size: 18px;
+      font-weight: 700;
+      color: #0f1c2e;
+      line-height: 1.2;
+      margin: 2px 0 0;
+    }
+
+    .nav-popular-view-all {
+      font-size: 12px;
+      font-weight: 700;
+      color: #0f766e;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+
+    .nav-popular-view-all:hover {
+      text-decoration: underline;
+    }
+
+    .nav-popular-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+
+    .nav-popular-row {
+      display: grid;
+      grid-template-columns: 64px 1fr 28px;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 8px;
+      border-radius: 12px;
+      border: 1px solid rgba(15, 28, 46, 0.07);
+      background: #ffffff;
+      text-decoration: none;
+      transition: background 0.18s var(--ease-out), border-color 0.18s var(--ease-out), transform 0.18s var(--ease-out);
+    }
+
+    .nav-popular-row:hover {
+      background: #f0fdfa;
+      border-color: rgba(15, 118, 110, 0.28);
+      transform: translateX(2px);
+    }
+
+    .nav-popular-thumb {
+      width: 64px;
+      height: 44px;
+      border-radius: 8px;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+      background: #e2e8f0;
+    }
+
+    .nav-popular-row-meta {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .nav-popular-row-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f1c2e;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .nav-popular-row:hover .nav-popular-row-title {
+      color: #0f766e;
+    }
+
+    .nav-popular-row-sub {
+      font-size: 11px;
+      font-weight: 500;
+      color: #64748b;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .nav-popular-mega-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: #f0fdfa;
+      border: 1px solid rgba(15, 118, 110, 0.15);
+    }
+
+    .nav-popular-mega-footer strong {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f1c2e;
+    }
+
+    .nav-popular-mega-footer span {
+      display: block;
+      font-size: 12px;
+      color: #475569;
+    }
+
+    .nav-popular-cta {
+      display: inline-flex;
+      align-items: center;
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: #0f766e;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      text-decoration: none;
+      transition: background 0.18s var(--ease-out);
+    }
+
+    .nav-popular-cta:hover {
+      background: #115e59;
+    }
+
+    /* ============================================================
+       Step-by-step Explore by Province Web-App Explorer
+       Smooth flex squeeze & glide animation (never instant snap)
+       ============================================================ */
+    .pse-app {
+      margin: 0 auto;
+      display: flex;
+      align-items: stretch;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 22px;
+      box-shadow: none;
+      overflow: visible;
+      transition: max-width 0.58s cubic-bezier(0.22, 1, 0.36, 1),
+                  background 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .pse-app.is-centered {
+      max-width: 980px;
+      padding: 2px 0;
+    }
+
+    .pse-app.is-expanded {
+      max-width: 1220px;
+      min-height: 510px;
+      background: #ffffff;
+      border-color: rgba(15, 28, 46, 0.08);
+      box-shadow: 0 22px 58px rgba(15, 28, 46, 0.08);
+      overflow: hidden;
+    }
+
+    .pse-rail {
+      flex: 0 0 100%;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 7px;
+      padding: 0;
+      background: transparent;
+      border-right: 1px solid transparent;
+      transition: flex-basis 0.58s cubic-bezier(0.22, 1, 0.36, 1),
+                  width 0.58s cubic-bezier(0.22, 1, 0.36, 1),
+                  padding 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+                  gap 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+                  background 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .pse-app.is-expanded .pse-rail {
+      flex: 0 0 302px;
+      width: 302px;
+      gap: 8px;
+      padding: 16px 14px;
+      background: #fbfcfd;
+      border-right-color: rgba(15, 28, 46, 0.08);
+    }
+
+    .pse-prov-row {
+      width: 100%;
+      flex: 1 1 auto;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 7px 16px 7px 9px;
+      border-radius: 13px;
+      border: 1px solid rgba(15, 28, 46, 0.08);
+      background: #ffffff;
+      color: #0f1c2e;
+      cursor: pointer;
+      text-align: left;
+      box-shadow: 0 3px 12px rgba(15, 28, 46, 0.04);
+      transition: background 0.25s var(--ease-out),
+                  border-color 0.25s var(--ease-out),
+                  color 0.25s var(--ease-out),
+                  transform 0.25s var(--ease-out),
+                  box-shadow 0.25s var(--ease-out),
+                  padding 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+                  gap 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-radius 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .pse-prov-row.is-lead {
+      background: #eaf7f0;
+      border-color: rgba(6, 95, 70, 0.2);
+      box-shadow: inset 5px 0 0 #065f46, 0 4px 14px rgba(6, 95, 70, 0.08);
+    }
+
+    .pse-prov-row:hover {
+      background: #eaf7f0;
+      border-color: rgba(6, 95, 70, 0.3);
+      box-shadow: inset 5px 0 0 #065f46, 0 8px 20px rgba(6, 95, 70, 0.1);
+      transform: translateY(-1px);
+    }
+
+    .pse-app.is-expanded .pse-prov-row {
+      gap: 11px;
+      padding: 8px 10px 8px 9px;
+      border-radius: 12px;
+      box-shadow: none;
+    }
+
+    .pse-prov-row.active {
+      background: #0f5c52;
+      border-color: #0f5c52;
+      color: #ffffff;
+      box-shadow: 0 10px 22px rgba(15, 92, 82, 0.2);
+    }
+
+    .pse-prov-row.active:hover {
+      background: #0f5c52;
+      transform: none;
+    }
+
+    .pse-step-num {
+      width: 26px;
+      height: 26px;
+      opacity: 1;
+      margin-right: 0;
+      border-radius: 999px;
+      background: #e6f4f1;
+      color: #0f5c52;
+      font-size: 12px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: width 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                  height 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                  font-size 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                  background 0.2s ease,
+                  color 0.2s ease;
+    }
+
+    .pse-prov-row.is-lead .pse-step-num {
+      background: #065f46;
+      color: #ffffff;
+    }
+
+    .pse-app.is-expanded .pse-step-num {
+      width: 22px;
+      height: 22px;
+      font-size: 11px;
+    }
+
+    .pse-app.is-expanded .pse-prov-row.active .pse-step-num {
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+    }
+
+    .pse-prov-row-img {
+      width: 124px;
+      height: 60px;
+      border-radius: 9px;
+      object-fit: cover;
+      object-position: center;
+      image-rendering: auto;
+      display: block;
+      flex-shrink: 0;
+      background: #e2e8f0;
+      transition: width 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+                  height 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-radius 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .pse-app.is-expanded .pse-prov-row-img {
+      width: 64px;
+      height: 44px;
+      border-radius: 8px;
+    }
+
+    .pse-prov-row-text {
+      flex: 1 1 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .pse-prov-row-text strong {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: font-size 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+                  gap 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .pse-app.is-expanded .pse-prov-row-text strong {
+      font-size: 13.5px;
+      gap: 0;
+    }
+
+    .pse-pin-icon,
+    .pse-hiker-icon {
+      color: #0f8a5f;
+      flex-shrink: 0;
+      transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.3s ease;
+    }
+
+    .pse-app.is-expanded .pse-pin-icon,
+    .pse-app.is-expanded .pse-hiker-icon {
+      width: 0;
+      opacity: 0;
+      overflow: hidden;
+    }
+
+    .pse-prov-row.active .pse-pin-icon,
+    .pse-prov-row.active .pse-hiker-icon {
+      color: #a7f3d0;
+    }
+
+    .pse-prov-row-text small {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      color: #334155;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: font-size 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+                  gap 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .pse-app.is-expanded .pse-prov-row-text small {
+      font-size: 11.5px;
+      gap: 0;
+      color: #64748b;
+    }
+
+    .pse-prov-row.active .pse-prov-row-text small {
+      color: rgba(255, 255, 255, 0.86);
+    }
+
+    .pse-prov-row-tagline {
+      flex: 0 1 310px;
+      max-width: 310px;
+      padding-left: 16px;
+      border-left: 1px solid rgba(15, 28, 46, 0.12);
+      font-size: 13px;
+      line-height: 1.38;
+      color: #1e293b;
+      opacity: 1;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      transition: max-width 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                  flex-basis 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                  padding 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.28s ease,
+                  border-color 0.28s ease;
+    }
+
+    .pse-app.is-expanded .pse-prov-row-tagline {
+      flex: 0 0 0;
+      max-width: 0;
+      padding-left: 0;
+      border-left-color: transparent;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .pse-prov-row-arrow-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      background: #064e3b;
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: transform 0.25s var(--ease-out),
+                  background 0.25s ease,
+                  color 0.25s ease,
+                  width 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                  height 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .pse-prov-row:hover .pse-prov-row-arrow-btn {
+      background: #0f766e;
+      transform: translateX(3px);
+    }
+
+    .pse-app.is-expanded .pse-prov-row-arrow-btn {
+      width: 24px;
+      height: 24px;
+      background: transparent;
+      color: #0f1c2e;
+      opacity: 0.7;
+    }
+
+    .pse-app.is-expanded .pse-prov-row.active .pse-prov-row-arrow-btn {
+      color: #ffffff;
+      opacity: 1;
+    }
+
+    .pse-content {
+      flex: 1 1 0;
+      padding: 24px 26px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      animation: pseSlideIn 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes pseSlideIn {
+      from {
+        opacity: 0;
+        transform: translateX(30px) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+      }
+    }
+
+    .pse-stage-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .pse-stage-head-center {
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 6px;
+      margin-bottom: 22px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(15, 28, 46, 0.08);
+    }
+
+    .pse-stage-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pse-stage-title-row h3 {
+      font-family: var(--font-serif);
+      font-size: 26px;
+      font-weight: 700;
+      color: #0f1c2e;
+      margin: 0;
+      line-height: 1.2;
+    }
+
+    .pse-stage-desc {
+      font-size: 12px;
+      color: #64748b;
+      margin: 2px auto 0;
+      max-width: 620px;
+      line-height: 1.45;
+    }
+
+    /* Step 2: Two Clean Columns with Heading Above Image & Vertical Divider */
+    .pse-two-cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0;
+    }
+
+    .pse-track-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 6px 22px 6px 0;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      text-align: left;
+      transition: opacity 0.18s ease;
+    }
+
+    .pse-track-col-divider {
+      padding: 6px 0 6px 22px;
+      border-left: 1px solid rgba(15, 28, 46, 0.12);
+    }
+
+    .pse-track-head {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .pse-track-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .pse-track-head h4 {
+      font-family: var(--font-serif);
+      font-size: 26px;
+      font-weight: 800;
+      color: #0f5c52;
+      background: #e6f4f1;
+      padding: 5px 14px;
+      border-radius: 10px;
+      border-left: 4px solid #0f766e;
+      margin: 0;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .pse-track-col:hover .pse-track-head h4 {
+      background: #0f5c52;
+      color: #ffffff;
+    }
+
+    .pse-track-count {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: #e6f4f1;
+      color: #0f5c52;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .pse-track-head p {
+      font-size: 13px;
+      color: #64748b;
+      margin: 0;
+      line-height: 1.4;
+    }
+
+    .pse-track-img-wrap {
+      width: 100%;
+      height: 300px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid rgba(15, 28, 46, 0.09);
+      background: #e2e8f0;
+      box-shadow: 0 10px 26px rgba(15, 28, 46, 0.07);
+      transition: box-shadow 0.25s var(--ease-out), transform 0.25s var(--ease-out);
+    }
+
+    .pse-track-col:hover .pse-track-img-wrap {
+      transform: translateY(-2px);
+      box-shadow: 0 18px 36px rgba(15, 28, 46, 0.14);
+    }
+
+    .pse-track-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+      transition: transform 0.45s var(--ease-out);
+    }
+
+    .pse-track-col:hover .pse-track-img {
+      transform: scale(1.03);
+    }
+
+    .pse-track-cta {
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f5c52;
+      background: #e6f4f1;
+      border: 1px solid rgba(15, 92, 82, 0.22);
+      padding: 7px 14px;
+      border-radius: 999px;
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    }
+
+    .pse-track-col:hover .pse-track-cta {
+      background: #0f5c52;
+      color: #ffffff;
+      border-color: #0f5c52;
+      text-decoration: none;
+    }
+
+    /* Step 3: Route Cards List */
+    .pse-routes-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    /* Hidden on desktop — shown only on mobile to overwrite back to 7 provinces */
+    .pse-mobile-back-provinces {
+      display: none;
+      margin-bottom: 14px;
+    }
+
+    .pse-back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(15, 28, 46, 0.14);
+      background: #f8fafc;
+      color: #0f1c2e;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+
+    .pse-back-btn:hover {
+      background: #e6f4f1;
+      border-color: rgba(15, 118, 110, 0.35);
+      color: #0f766e;
+    }
+
+    .pse-routes-head {
+      margin-bottom: 16px;
+    }
+
+    .pse-routes-head h3 {
+      font-family: var(--font-serif);
+      font-size: 21px;
+      font-weight: 700;
+      color: #0f1c2e;
+      margin: 0;
+    }
+
+    .pse-routes-head p {
+      font-size: 13px;
+      color: #64748b;
+      margin: 4px 0 0;
+    }
+
+    .pse-routes-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      max-height: 390px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .pse-route-card {
+      display: grid;
+      grid-template-columns: 96px minmax(0, 1fr) 32px;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 16px;
+      border: 1px solid rgba(15, 28, 46, 0.08);
+      background: #ffffff;
+      text-decoration: none;
+      color: #0f1c2e;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+    }
+
+    .pse-route-card:hover {
+      border-color: rgba(15, 118, 110, 0.35);
+      box-shadow: 0 10px 24px rgba(15, 28, 46, 0.07);
+      transform: translateY(-1px);
+    }
+
+    .pse-route-thumb {
+      width: 96px;
+      height: 66px;
+      border-radius: 10px;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+      background: #e2e8f0;
+    }
+
+    .pse-route-copy {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .pse-route-copy strong {
+      font-size: 14px;
+      font-weight: 700;
+      color: #0f1c2e;
+      line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 1;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .pse-route-card:hover .pse-route-copy strong {
+      color: #0f766e;
+    }
+
+    .pse-route-copy span {
+      font-size: 12px;
+      color: #64748b;
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .pse-route-arrow {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      background: #e6f4f1;
+      color: #0f766e;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 700;
+      flex-shrink: 0;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .pse-route-card:hover .pse-route-arrow {
+      background: #0f766e;
+      color: #ffffff;
+    }
+
+    .pse-see-more-wrap {
+      display: flex;
+      justify-content: center;
+      margin-top: 14px;
+    }
+
+    .pse-see-more-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+      padding: 8px 22px;
+      border-radius: 999px;
+      border: 1px solid rgba(15, 92, 82, 0.3);
+      background: #e6f4f1;
+      color: #0f5c52;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    }
+
+    .pse-see-more-btn:hover {
+      background: #0f5c52;
+      color: #ffffff;
+      border-color: #0f5c52;
+    }
+
+    .pse-empty-state {
+      padding: 40px 24px;
+      border-radius: 18px;
+      border: 1px dashed rgba(15, 28, 46, 0.18);
+      background: #f8fafc;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pse-empty-state h4 {
+      font-family: var(--font-serif);
+      font-size: 19px;
+      color: #0f1c2e;
+      margin: 0;
+    }
+
+    .pse-empty-state p {
+      font-size: 13.5px;
+      color: #64748b;
+      margin: 0;
+      max-width: 420px;
+    }
+
+    @media (max-width: 960px) {
+      .pse-prov-row {
+        gap: 14px;
+      }
+
+      .pse-prov-row-tagline {
+        display: none;
+      }
+
+      .pse-prov-row-img {
+        width: 110px;
+        height: 64px;
+      }
+
+      .pse-app.is-expanded {
+        flex-direction: column;
+      }
+
+      /* Mobile web-app drill-down: hide the province list when a province is selected */
+      .pse-app.is-expanded .pse-rail {
+        display: none;
+      }
+
+      .pse-mobile-back-provinces {
+        display: inline-flex;
+      }
+
+      .pse-track-img-wrap {
+        height: 250px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .pse-app.is-centered {
+        padding: 2px 0;
+      }
+
+      .pse-app.is-expanded {
+        min-height: auto;
+        border-radius: 16px;
+      }
+
+      .pse-rail {
+        gap: 6px;
+      }
+
+      .pse-prov-row {
+        padding: 6px 10px 6px 8px;
+        gap: 9px;
+        border-radius: 11px;
+      }
+
+      .pse-step-num {
+        width: 22px;
+        height: 22px;
+        font-size: 10.5px;
+      }
+
+      .pse-prov-row-img {
+        width: 62px;
+        height: 42px;
+        border-radius: 7px;
+      }
+
+      .pse-prov-row-text strong {
+        font-size: 14px;
+        gap: 4px;
+      }
+
+      .pse-prov-row-text small {
+        font-size: 11.5px;
+        gap: 4px;
+      }
+
+      .pse-prov-row-arrow-btn {
+        width: 30px;
+        height: 30px;
+      }
+
+      .pse-two-cards,
+      .pse-routes-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+
+      .pse-content {
+        padding: 14px 12px;
+        justify-content: flex-start;
+      }
+
+      .pse-mobile-back-provinces,
+      .pse-back-btn {
+        min-height: 36px;
+        padding: 6px 12px;
+        font-size: 12px;
+        margin-bottom: 10px;
+      }
+
+      .pse-stage-head-center {
+        margin-bottom: 12px;
+        padding-bottom: 10px;
+      }
+
+      .pse-stage-title-row h3 {
+        font-size: 20px;
+      }
+
+      .pse-track-col {
+        padding: 2px 0 12px;
+        gap: 7px;
+      }
+
+      .pse-track-col-divider {
+        padding: 12px 0 2px;
+        border-left: none;
+        border-top: 1px solid rgba(15, 28, 46, 0.12);
+      }
+
+      .pse-track-head h4 {
+        font-size: 19px;
+        padding: 3px 10px;
+      }
+
+      .pse-track-head p {
+        font-size: 11.5px;
+      }
+
+      .pse-track-count {
+        font-size: 11px;
+        padding: 3px 9px;
+      }
+
+      .pse-track-img-wrap {
+        height: 148px;
+        border-radius: 12px;
+      }
+
+      .pse-track-cta {
+        font-size: 12px;
+      }
+
+      .pse-routes-head {
+        margin-bottom: 10px;
+      }
+
+      .pse-routes-head h3 {
+        font-size: 18px;
+      }
+
+      .pse-routes-head p {
+        font-size: 11.5px;
+      }
+
+      .pse-routes-grid {
+        max-height: none;
+      }
+
+      .pse-route-card {
+        grid-template-columns: 74px minmax(0, 1fr) 28px;
+        gap: 10px;
+        padding: 7px 9px;
+        border-radius: 12px;
+      }
+
+      .pse-route-thumb {
+        width: 74px;
+        height: 52px;
+        border-radius: 8px;
+      }
+
+      .pse-route-copy strong {
+        font-size: 13px;
+      }
+
+      .pse-route-copy span {
+        font-size: 11px;
+      }
+
+      .pse-route-arrow {
+        width: 28px;
+        height: 28px;
+        font-size: 13px;
+      }
+    }
+
     .treks-mega-left {
       display: flex;
       flex-direction: column;
@@ -2981,6 +4035,21 @@
       margin-bottom: 44px;
     }
 
+    @media (max-width: 640px) {
+      .section {
+        padding: 34px 16px;
+      }
+
+      .section-header {
+        gap: 12px;
+        margin-bottom: 20px;
+      }
+
+      .province-discovery-home-section {
+        padding-top: 20px;
+      }
+    }
+
     .section-eyebrow {
       font-size: 11px;
       font-weight: 700;
@@ -5090,5 +6159,515 @@
       .tree-node.left .tree-photo,
       .tree-node.right .tree-photo {
         grid-row: 2;
+      }
+    }
+
+    /* ── Explore by Province Discovery Panel (Mega + Homepage Section) ───── */
+    .province-discovery-section-card {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .province-discovery-mega-card {
+      height: 452px;
+      max-height: 452px;
+      min-height: 430px;
+      grid-template-columns: 235px 1fr 252px;
+      gap: 18px;
+      padding: 18px 20px;
+      overflow: hidden;
+    }
+
+    .province-discovery-mega-card .treks-mega-left {
+      min-height: 0;
+      height: 100%;
+      padding-right: 12px;
+      gap: 8px;
+      overflow: hidden;
+    }
+
+    .province-discovery-mega-card .province-left-top {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      flex: 1;
+    }
+
+    .province-discovery-mega-card .treks-mega-left-head h4 {
+      font-size: 14.5px;
+      margin-top: 2px;
+    }
+
+    .province-discovery-mega-card .treks-mega-left-head p {
+      font-size: 10.5px;
+      line-height: 1.3;
+    }
+
+    .province-logo-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .province-customize-btn {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #0f524a;
+      background: #eaf4f2;
+      border: 1px solid rgba(15, 118, 110, 0.22);
+      border-radius: 999px;
+      padding: 4px 9px;
+      line-height: 1.2;
+      white-space: nowrap;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+
+    .province-customize-btn:hover {
+      background: #0f524a;
+      color: #ffffff;
+    }
+
+    .province-discovery-mega-card .province-pill-list {
+      margin-top: 8px !important;
+      overflow-y: auto;
+      max-height: 312px;
+      padding-right: 4px;
+      gap: 5px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(15, 118, 110, 0.32) transparent;
+    }
+
+    .province-discovery-mega-card .province-pill-list::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .province-discovery-mega-card .province-pill-list::-webkit-scrollbar-thumb {
+      background: rgba(15, 118, 110, 0.32);
+      border-radius: 999px;
+    }
+
+    .province-discovery-mega-card .province-pill-btn {
+      padding: 5px 8px;
+      gap: 8px;
+    }
+
+    .province-discovery-mega-card .province-pill-btn img {
+      width: 48px;
+      height: 34px;
+      border-radius: 6px;
+      object-fit: cover;
+      object-position: center;
+      image-rendering: auto;
+    }
+
+    .province-discovery-mega-card .province-pill-label strong {
+      font-size: 11.5px;
+    }
+
+    .province-discovery-mega-card .province-pill-label small {
+      font-size: 9.5px;
+    }
+
+    .province-discovery-mega-card .treks-mega-quiz {
+      padding: 8px 10px;
+      gap: 8px;
+      border-radius: 10px;
+      flex-shrink: 0;
+    }
+
+    .province-discovery-mega-card .treks-mega-quiz-icon {
+      width: 22px;
+      height: 22px;
+    }
+
+    .province-discovery-mega-card .treks-mega-quiz-icon svg {
+      width: 12px;
+      height: 12px;
+    }
+
+    .province-discovery-mega-card .treks-mega-quiz strong {
+      font-size: 10.5px;
+      line-height: 1.2;
+    }
+
+    .province-discovery-mega-card .treks-mega-quiz p {
+      font-size: 9.5px;
+      line-height: 1.25;
+      margin-top: 1px;
+    }
+
+    .province-discovery-mega-card .treks-mega-quiz button,
+    .province-discovery-mega-card .treks-mega-quiz a {
+      font-size: 10px;
+      margin-top: 3px;
+    }
+
+    .province-discovery-mega-card .treks-mega-center {
+      min-height: 0;
+      height: 100%;
+      overflow-y: auto;
+      gap: 10px;
+      padding-right: 4px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(15, 28, 46, 0.16) transparent;
+    }
+
+    .province-discovery-mega-card .treks-mega-center::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .province-discovery-mega-card .treks-mega-center::-webkit-scrollbar-thumb {
+      background: rgba(15, 28, 46, 0.18);
+      border-radius: 999px;
+    }
+
+    .province-discovery-mega-card .treks-mega-card-img {
+      height: 124px;
+    }
+
+    .province-tours-only-row-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 12px;
+    }
+
+    .province-tour-row-card {
+      padding: 7px 10px 7px 7px;
+      gap: 12px;
+      border-radius: 13px;
+      border: 1px solid rgba(15, 28, 46, 0.08);
+      background: #ffffff;
+    }
+
+    .province-tour-row-thumb {
+      width: 92px;
+      height: 62px;
+      border-radius: 9px;
+      overflow: hidden;
+      flex-shrink: 0;
+      display: block;
+      background: #eef2f3;
+    }
+
+    .province-tour-row-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      image-rendering: auto;
+      transition: transform 0.25s ease;
+    }
+
+    .province-tour-row-card:hover .province-tour-row-thumb img {
+      transform: scale(1.04);
+    }
+
+    .province-tour-row-card .treks-mega-route-info strong {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #0f1c2e;
+    }
+
+    .province-tour-row-card .treks-mega-route-info span {
+      font-size: 11px;
+      color: #64748b;
+    }
+
+    .province-discovery-mega-card .treks-mega-featured {
+      min-height: 0;
+      height: 100%;
+      max-height: 416px;
+      padding: 12px;
+      border-radius: 14px;
+    }
+
+    .province-discovery-mega-card .treks-mega-featured h4 {
+      font-size: 17px;
+      line-height: 1.2;
+    }
+
+    .province-discovery-mega-card .treks-mega-featured p {
+      font-size: 11px;
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .province-discovery-mega-card .treks-mega-featured-cta {
+      padding: 7px 12px;
+      font-size: 11px;
+    }
+
+    .province-pill-btn {
+      padding: 6px 9px;
+    }
+
+    .province-pill-label {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .province-pill-label strong {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .province-pill-label small {
+      display: block;
+      font-size: 10px;
+      font-weight: 600;
+      opacity: 0.78;
+      line-height: 1.15;
+    }
+
+    .province-center-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(15, 28, 46, 0.07);
+    }
+
+    .province-center-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .province-center-title-row h3 {
+      font-family: var(--font-serif);
+      font-size: 20px;
+      font-weight: 700;
+      color: #0f1c2e;
+      line-height: 1.15;
+    }
+
+    .province-count-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #eaf4f2;
+      color: #0f524a;
+      font-size: 10.5px;
+      font-weight: 800;
+    }
+
+    .province-center-desc {
+      margin-top: 3px;
+      font-size: 11.5px;
+      color: #64748b;
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .province-view-all-link {
+      flex-shrink: 0;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #0f766e;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+
+    .province-view-all-link:hover {
+      text-decoration: underline;
+    }
+
+    .province-controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .province-filter-chips {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      max-width: 100%;
+      padding-bottom: 2px;
+    }
+
+    .province-filter-chips::-webkit-scrollbar {
+      display: none;
+    }
+
+    .province-chip-btn {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(15, 28, 46, 0.1);
+      background: #f8fafc;
+      color: #334155;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .province-chip-btn:hover {
+      border-color: rgba(15, 118, 110, 0.35);
+      color: #0f766e;
+    }
+
+    .province-chip-btn.active {
+      background: #0f524a;
+      border-color: #0f524a;
+      color: #ffffff;
+    }
+
+    .province-sort-select {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(15, 28, 46, 0.12);
+      background: #ffffff;
+      color: #0f1c2e;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .province-cross-tag {
+      margin-top: 2px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #0f766e;
+    }
+
+    .province-empty-box {
+      padding: 18px;
+      border-radius: 14px;
+      border: 1px solid rgba(15, 118, 110, 0.18);
+      background: #f6fbfa;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .province-empty-box strong {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #0f1c2e;
+    }
+
+    .province-empty-box p {
+      font-size: 12px;
+      color: #475569;
+      line-height: 1.5;
+    }
+
+    .province-dest-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .province-dest-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid rgba(15, 28, 46, 0.1);
+      font-size: 11px;
+      font-weight: 600;
+      color: #0f1c2e;
+    }
+
+    .province-empty-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .province-empty-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 36px;
+      padding: 7px 14px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+
+    .province-empty-btn.primary {
+      background: #0f524a;
+      color: #ffffff;
+    }
+
+    .province-empty-btn.secondary {
+      background: #ffffff;
+      border-color: rgba(15, 28, 46, 0.15);
+      color: #0f1c2e;
+    }
+
+    @media (max-width: 1024px) {
+      .province-discovery-section-card {
+        grid-template-columns: 1fr;
+        padding: 16px;
+        gap: 16px;
+      }
+
+      .province-discovery-section-card .treks-mega-left {
+        border-right: none;
+        border-bottom: 1px solid rgba(15, 28, 46, 0.08);
+        padding-right: 0;
+        padding-bottom: 14px;
+      }
+
+      .province-discovery-section-card .province-pill-list {
+        flex-direction: row;
+        overflow-x: auto;
+        padding-bottom: 4px;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .province-discovery-section-card .province-pill-list::-webkit-scrollbar {
+        display: none;
+      }
+
+      .province-discovery-section-card .province-pill-btn {
+        width: auto;
+        min-width: 178px;
+        min-height: 44px;
+        flex-shrink: 0;
+      }
+
+      .province-discovery-section-card .province-popular-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .province-discovery-section-card .province-routes-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .province-discovery-section-card .treks-mega-featured {
+        min-height: 260px;
       }
     }

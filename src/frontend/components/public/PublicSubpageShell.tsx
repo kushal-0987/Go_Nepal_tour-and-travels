@@ -27,6 +27,12 @@ export default function PublicSubpageShell({
               Home
             </Link>
             <Link
+              href="/popular"
+              className="whitespace-nowrap hover:text-[#0f766e] transition-colors"
+            >
+              Popular
+            </Link>
+            <Link
               href="/destinations"
               className="whitespace-nowrap hover:text-[#0f766e] transition-colors"
             >
@@ -87,6 +93,9 @@ export default function PublicSubpageShell({
           <div className="flex flex-wrap items-center gap-5 font-semibold">
             <Link href="/" className="hover:text-[#0f766e]">
               Home
+            </Link>
+            <Link href="/popular" className="hover:text-[#0f766e]">
+              Popular
             </Link>
             <Link href="/destinations" className="hover:text-[#0f766e]">
               All Packages

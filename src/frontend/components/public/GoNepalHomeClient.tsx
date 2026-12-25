@@ -9,6 +9,10 @@ import type {
   SiteSettingDTO,
   TripDTO,
 } from "@/backend/lib/types";
+import type { ProvinceDiscoveryItemDTO } from "@/backend/lib/provinces";
+import type { PopularDiscoveryPayload } from "@/backend/lib/popular";
+import ExploreByProvincePanel from "@/frontend/components/public/ExploreByProvincePanel";
+import ProvinceStepExplorer from "@/frontend/components/public/ProvinceStepExplorer";
 
 interface HomeTrekCard {
   slug: string;
@@ -976,11 +980,15 @@ export default function GoNepalHomeClient({
   regions,
   journalPosts,
   settings,
+  provinces = [],
+  popular,
 }: {
   dbTrips: TripDTO[];
   regions: DestinationRegionDTO[];
   journalPosts: JournalPostDTO[];
   settings: SiteSettingDTO;
+  provinces?: ProvinceDiscoveryItemDTO[];
+  popular?: PopularDiscoveryPayload;
 }) {
   // Intro HUD flare & ring burst loader state (0 React re-renders during progress)
   const [loaderDone, setLoaderDone] = useState(false);
@@ -1640,6 +1648,119 @@ export default function GoNepalHomeClient({
               </div>
             </div>
 
+            {popular && (popular.popularTours.length > 0 || popular.popularTreks.length > 0) && (
+              <div
+                className="nav-item nav-item-mega"
+                onMouseEnter={() => setMegaOpen(true)}
+                onMouseLeave={() => setMegaOpen(false)}
+              >
+                <Link href="/popular" className="nav-link">
+                  Popular
+                  <svg
+                    viewBox="0 0 12 12"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                  >
+                    <path d="M2.5 4.5L6 8l3.5-3.5" />
+                  </svg>
+                </Link>
+                <div className="nav-treks-mega" role="menu">
+                  <div className="nav-popular-mega-card">
+                    <div className="nav-popular-mega-cols">
+                      <div className="nav-popular-mega-col">
+                        <div className="nav-popular-mega-head">
+                          <div>
+                            <span className="nav-popular-eyebrow">National Favourites</span>
+                            <h4>Popular Tours</h4>
+                          </div>
+                          <Link href="/popular?tab=tours" className="nav-popular-view-all">
+                            View all tours →
+                          </Link>
+                        </div>
+                        <div className="nav-popular-list">
+                          {popular.popularTours.slice(0, 6).map((item) => (
+                            <Link
+                              key={item.slug}
+                              href={`/destinations/${item.slug}`}
+                              className="nav-popular-row"
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={item.image}
+                                alt={item.name}
+                                className="nav-popular-thumb"
+                              />
+                              <div className="nav-popular-row-meta">
+                                <span className="nav-popular-row-title">{item.name}</span>
+                                <span className="nav-popular-row-sub">
+                                  {item.durationNights
+                                    ? `${item.days}D/${item.durationNights}N`
+                                    : `${item.days} ${item.days === 1 ? "Day" : "Days"}`}
+                                  {item.provinceLabel ? ` · ${item.provinceLabel}` : ""}
+                                </span>
+                              </div>
+                              <span className="treks-mega-arrow-btn">→</span>
+                            </Link>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="nav-popular-mega-col nav-popular-mega-col-divider">
+                        <div className="nav-popular-mega-head">
+                          <div>
+                            <span className="nav-popular-eyebrow">Himalayan Classics</span>
+                            <h4>Popular Treks</h4>
+                          </div>
+                          <Link href="/popular?tab=treks" className="nav-popular-view-all">
+                            View all treks →
+                          </Link>
+                        </div>
+                        <div className="nav-popular-list">
+                          {popular.popularTreks.slice(0, 6).map((item) => (
+                            <Link
+                              key={item.slug}
+                              href={`/destinations/${item.slug}`}
+                              className="nav-popular-row"
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={item.image}
+                                alt={item.name}
+                                className="nav-popular-thumb"
+                              />
+                              <div className="nav-popular-row-meta">
+                                <span className="nav-popular-row-title">{item.name}</span>
+                                <span className="nav-popular-row-sub">
+                                  {item.days} {item.days === 1 ? "Day" : "Days"}
+                                  {item.altitudeApplies && item.maxAltitude > 0
+                                    ? ` · ${item.maxAltitude.toLocaleString()} m`
+                                    : ""}
+                                </span>
+                              </div>
+                              <span className="treks-mega-arrow-btn">→</span>
+                            </Link>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="nav-popular-mega-footer">
+                      <div>
+                        <strong>Explore all popular destinations</strong>
+                        <span>
+                          Discover Nepal&apos;s most visited tours and trekking experiences.
+                        </span>
+                      </div>
+                      <Link href="/popular" className="nav-popular-cta">
+                        Open Popular Hub →
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
             <div
               className="nav-item nav-item-mega"
               onMouseEnter={() => setMegaOpen(true)}
@@ -1864,7 +1985,7 @@ export default function GoNepalHomeClient({
                 setHoveredActivitySlug(null);
               }}
             >
-              <Link href="/destinations/category/tours" className="nav-link">
+              <Link href="/provinces/bagmati" className="nav-link">
                 Tours in Nepal
                 <svg
                   viewBox="0 0 12 12"
@@ -1876,352 +1997,13 @@ export default function GoNepalHomeClient({
                 </svg>
               </Link>
               <div className="nav-treks-mega" role="menu">
-                {(() => {
-                  const ACTIVITY_META = [
-                    {
-                      id: "tours",
-                      label: "Tours in Nepal",
-                      thumb: "/images/trips/tibet.jpg",
-                      blurb: "Kailash Mansarovar (KKR, KHK, LKH, LKJ), heritage cities, temples and cultural tours.",
-                    },
-                    {
-                      id: "day-tours",
-                      label: "Day Tours",
-                      thumb: "/assets/tour-ktm-heritage-day.jpg",
-                      blurb: "Sunrises, stupas and lakes in a single day.",
-                    },
-                    {
-                      id: "wildlife-safari",
-                      label: "Wildlife Safari",
-                      thumb: "/assets/tour-bardiya-safari.jpg",
-                      blurb: "Rhinos, tigers and river dolphins in the Terai.",
-                    },
-                    {
-                      id: "helicopter-tours",
-                      label: "Helicopter Tours",
-                      thumb: "/assets/tour-ebc-heli.jpg",
-                      blurb: "Land among the giants before lunch.",
-                    },
-                    {
-                      id: "peak-climbing",
-                      label: "Peak Climbing",
-                      thumb: "/images/trips/peak.jpg",
-                      blurb: "Roped summits from 6,000 m and beyond.",
-                    },
-                  ];
-
-                  const KAILASH_TOUR_ENTRIES = [
-                    {
-                      slug: "kkr-overland-via-kodari",
-                      href: "/destinations/kailash-mansarovar-yatra/kkr-overland-via-kodari",
-                      name: "KKR — Kailash Overland via Kodari",
-                      days: 13,
-                      maxAltitude: 5630,
-                      image: "/images/trips/tibet.jpg",
-                      area: "Kathmandu · Kodari · Nyalam · Saga · Kailash",
-                    },
-                    {
-                      slug: "khk-helicopter-via-humla",
-                      href: "/destinations/kailash-mansarovar-yatra/khk-helicopter-via-humla",
-                      name: "KHK — Kailash Helicopter via Humla",
-                      days: 12,
-                      maxAltitude: 5630,
-                      image: "/assets/tour-ebc-heli.jpg",
-                      area: "Kathmandu · Nepalgunj · Simikot · Hilsa · Kailash",
-                    },
-                    {
-                      slug: "lkh-helicopter-from-lucknow",
-                      href: "/destinations/kailash-mansarovar-yatra/lkh-helicopter-from-lucknow",
-                      name: "LKH — Kailash Helicopter from Lucknow",
-                      days: 10,
-                      maxAltitude: 5630,
-                      image: "/assets/hero-slide-1.jpg",
-                      area: "Lucknow · Nepalgunj · Simikot · Hilsa · Kailash",
-                    },
-                    {
-                      slug: "lkj-jeep-via-humla",
-                      href: "/destinations/kailash-mansarovar-yatra/lkj-jeep-via-humla",
-                      name: "LKJ — Kailash Jeep Journey via Humla",
-                      days: 11,
-                      maxAltitude: 5630,
-                      image: "/assets/vehicle-rental-hero-hd.jpg",
-                      area: "Lucknow · Nepalgunj · Simikot · Hilsa (Jeep)",
-                    },
-                  ];
-
-                  const EXCLUDED_TOURS_SLUGS = new Set([
-                    "kathmandu-heritage-day-tour",
-                    "kathmandu-valley-heritage-tour",
-                  ]);
-                  const activeMeta =
-                    ACTIVITY_META.find((m) => m.id === activeActivityCat) ??
-                    ACTIVITY_META[0];
-                  const dbMatching = dbTrips.filter(
-                    (t) =>
-                      t.categories.includes(activeMeta.id) &&
-                      !(
-                        activeMeta.id === "tours" &&
-                        EXCLUDED_TOURS_SLUGS.has(t.slug)
-                      )
-                  );
-                  const matchingTrips =
-                    activeMeta.id === "tours"
-                      ? [
-                          ...KAILASH_TOUR_ENTRIES,
-                          ...dbMatching.map((t) => ({
-                            slug: t.slug,
-                            href: `/destinations/${t.slug}`,
-                            name: t.name,
-                            days: t.days,
-                            maxAltitude: t.maxAltitude,
-                            image: t.image,
-                            area: t.area,
-                          })),
-                        ]
-                      : dbMatching.map((t) => ({
-                          slug: t.slug,
-                          href: `/destinations/${t.slug}`,
-                          name: t.name,
-                          days: t.days,
-                          maxAltitude: t.maxAltitude,
-                          image: t.image,
-                          area: t.area,
-                        }));
-                  const featuredTrip =
-                    matchingTrips.find((t) => t.slug === hoveredActivitySlug) ??
-                    matchingTrips[0] ??
-                    dbTrips[0];
-
-                  const popularCards = matchingTrips.slice(0, 3);
-                  const otherTours = matchingTrips.slice(3, 9);
-                  const cardBadges = ["Classic", "Most Popular", "Scenic"];
-
-                  return (
-                    <div className="nav-treks-mega-card">
-                      {/* Left: Go Nepal Logo + Explore by Category */}
-                      <div className="treks-mega-left">
-                        <div>
-                          <div className="treks-mega-left-head">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src="/assets/Logo-dark.png"
-                              alt="Go Nepal Expedition"
-                              style={{
-                                height: "52px",
-                                width: "auto",
-                                objectFit: "contain",
-                                marginBottom: "8px",
-                              }}
-                            />
-                            <h4>Explore by Category</h4>
-                            <p>Discover curated tours &amp; sacred journeys.</p>
-                          </div>
-
-                          <div
-                            className="treks-mega-region-list"
-                            style={{ marginTop: "12px" }}
-                          >
-                            {ACTIVITY_META.map((cat) => {
-                              const isActive = activeActivityCat === cat.id;
-                              return (
-                                <button
-                                  key={cat.id}
-                                  type="button"
-                                  className={`treks-mega-region-btn${
-                                    isActive ? " active" : ""
-                                  }`}
-                                  onClick={() => {
-                                    setActiveActivityCat(cat.id);
-                                    setHoveredActivitySlug(null);
-                                  }}
-                                >
-                                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                                  <img src={cat.thumb} alt={cat.label} />
-                                  <span>{cat.label}</span>
-                                  <svg
-                                    width="13"
-                                    height="13"
-                                    viewBox="0 0 16 16"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="2"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                  >
-                                    <path d="M6 3.5L10.5 8 6 12.5" />
-                                  </svg>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-
-                        <div className="treks-mega-quiz">
-                          <div className="treks-mega-quiz-icon">
-                            <svg
-                              width="15"
-                              height="15"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                            >
-                              <circle cx="12" cy="12" r="9" />
-                              <polygon points="15.5 8.5 13 13 8.5 15.5 11 11 15.5 8.5" />
-                            </svg>
-                          </div>
-                          <div>
-                            <strong>Not sure where to go?</strong>
-                            <p>Let us help you choose!</p>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                openBooking("Custom Tour Recommendation")
-                              }
-                            >
-                              Plan your tour →
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Center: Popular This Season (3 cards) & Other Popular Routes (up to 6 items) */}
-                      <div className="treks-mega-center" key={activeMeta.id}>
-                        <div className="treks-mega-subhead">
-                          <span>🔥 Popular This Season</span>
-                          <Link href={`/destinations/category/${activeMeta.id}`}>
-                            View all tours →
-                          </Link>
-                        </div>
-
-                        <div className="treks-mega-popular-grid">
-                          {popularCards.map((trip, idx) => {
-                            const thumbSrc =
-                              DISTINCT_TRIP_THUMBS[trip.slug] ||
-                              trip.image ||
-                              "/assets/tour-heritage-lakes.jpg";
-                            return (
-                              <Link
-                                key={`${activeMeta.id}-pop-${trip.slug}`}
-                                href={trip.href}
-                                className="treks-mega-card"
-                                onMouseEnter={() =>
-                                  setHoveredActivitySlug(trip.slug)
-                                }
-                              >
-                                <div className="treks-mega-card-img">
-                                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                                  <img src={thumbSrc} alt={trip.name} />
-                                  <span className="treks-mega-card-badge">
-                                    {cardBadges[idx] || "Popular"}
-                                  </span>
-                                </div>
-                                <div className="treks-mega-card-body">
-                                  <div style={{ minWidth: 0 }}>
-                                    <strong>{trip.name}</strong>
-                                    <div className="treks-mega-card-meta">
-                                      {trip.days} days •{" "}
-                                      {trip.maxAltitude.toLocaleString()} m
-                                    </div>
-                                  </div>
-                                  <span className="treks-mega-arrow-btn">→</span>
-                                </div>
-                              </Link>
-                            );
-                          })}
-                        </div>
-
-                        {otherTours.length > 0 && (
-                          <>
-                            <div className="treks-mega-subhead">
-                              <span>📍 Other Popular Tours</span>
-                            </div>
-
-                            <div className="treks-mega-routes-grid">
-                              {otherTours.map((trip) => {
-                                const thumbSrc =
-                                  DISTINCT_TRIP_THUMBS[trip.slug] ||
-                                  trip.image ||
-                                  "/assets/tour-heritage-lakes.jpg";
-                                return (
-                                  <Link
-                                    key={`${activeMeta.id}-oth-${trip.slug}`}
-                                    href={trip.href}
-                                    className="treks-mega-route"
-                                    onMouseEnter={() =>
-                                      setHoveredActivitySlug(trip.slug)
-                                    }
-                                  >
-                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img src={thumbSrc} alt={trip.name} />
-                                    <div className="treks-mega-route-info">
-                                      <strong>{trip.name}</strong>
-                                      <span>
-                                        {trip.days} days •{" "}
-                                        {trip.maxAltitude.toLocaleString()} m
-                                      </span>
-                                    </div>
-                                    <span className="treks-mega-arrow-btn">
-                                      →
-                                    </span>
-                                  </Link>
-                                );
-                              })}
-                            </div>
-                          </>
-                        )}
-                      </div>
-
-                      {/* Right: Featured Tour Card */}
-                      {featuredTrip && (
-                        <div className="treks-mega-featured">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={
-                              DISTINCT_TRIP_THUMBS[featuredTrip.slug] ||
-                              featuredTrip.image ||
-                              "/assets/tour-heritage-lakes.jpg"
-                            }
-                            alt={featuredTrip.name}
-                          />
-                          <div className="treks-mega-featured-overlay" />
-                          <div className="treks-mega-featured-top">
-                            <span className="treks-mega-featured-pill">
-                              ★ Featured Tour
-                            </span>
-                          </div>
-                          <div className="treks-mega-featured-bottom">
-                            <span
-                              className="treks-mega-featured-pill"
-                              style={{ width: "fit-content" }}
-                            >
-                              {activeMeta.label}
-                            </span>
-                            <h4>{featuredTrip.name}</h4>
-                            <div className="treks-mega-featured-meta">
-                              <span>{featuredTrip.days} days</span>
-                              <span>|</span>
-                              <span>
-                                {featuredTrip.maxAltitude.toLocaleString()} m
-                              </span>
-                            </div>
-                            <p>{featuredTrip.area || activeMeta.blurb}</p>
-                            <Link
-                              href={
-                                "href" in featuredTrip && featuredTrip.href
-                                  ? featuredTrip.href
-                                  : `/destinations/${featuredTrip.slug}`
-                              }
-                              className="treks-mega-featured-cta"
-                            >
-                              Explore Details →
-                            </Link>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })()}
+                <ExploreByProvincePanel
+                  provinces={provinces}
+                  variant="mega"
+                  toursOnly={true}
+                  syncUrlQuery={false}
+                  onOpenEnquiry={openBooking}
+                />
               </div>
             </div>
 
@@ -2644,6 +2426,83 @@ export default function GoNepalHomeClient({
                     </div>
                   )}
                 </div>
+
+                {/* Explore by Province Mobile Accordion */}
+                {provinces.length > 0 && (
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setMobileOpenGroup((g) =>
+                          g === "provinces" ? null : "provinces"
+                        )
+                      }
+                      style={{
+                        width: "100%",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        padding: "13px 16px",
+                        borderRadius: "12px",
+                        background:
+                          mobileOpenGroup === "provinces"
+                            ? "#e6f4f1"
+                            : "#f4f7f9",
+                        color:
+                          mobileOpenGroup === "provinces"
+                            ? "#0f766e"
+                            : "#0f1c2e",
+                        fontSize: "14px",
+                        fontWeight: 700,
+                        border: "none",
+                        cursor: "pointer",
+                        textAlign: "left",
+                      }}
+                    >
+                      <span>Explore by Province</span>
+                      <span
+                        style={{
+                          fontSize: "12px",
+                          transition: "transform 0.2s",
+                          transform:
+                            mobileOpenGroup === "provinces"
+                              ? "rotate(180deg)"
+                              : "rotate(0deg)",
+                        }}
+                      >
+                        &#9662;
+                      </span>
+                    </button>
+                    {mobileOpenGroup === "provinces" && (
+                      <div
+                        style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "6px",
+                          padding: "8px 0 4px 12px",
+                        }}
+                      >
+                        {provinces.map((p) => (
+                          <Link
+                            key={p.slug}
+                            href={`/provinces/${p.slug}`}
+                            onClick={() => setMobileMenuOpen(false)}
+                          >
+                            {p.officialName}{" "}
+                            <span>{p.routeCount} routes</span>
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <Link
+                  href="/popular"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  Popular Tours &amp; Treks <span>Top Picks</span>
+                </Link>
 
                 <Link
                   href="/treks"
@@ -3111,6 +2970,47 @@ export default function GoNepalHomeClient({
             </div>
           )}
         </section>
+
+        {/* EXPLORE BY PROVINCE (7 OFFICIAL PROVINCES OF NEPAL) */}
+        {provinces.length > 0 && (
+          <section
+            className="section province-discovery-home-section"
+            id="explore-by-province"
+            aria-label="Explore Nepal by Province"
+          >
+            <div
+              className="section-header"
+              style={{
+                flexDirection: "column",
+                alignItems: "center",
+                textAlign: "center",
+                gap: "12px",
+              }}
+            >
+              <div>
+                <div className="section-eyebrow">
+                  All Seven Provinces of Nepal &bull; Verified Routes
+                </div>
+                <h2 className="section-title">Explore by Province</h2>
+              </div>
+              <div className="filter-bar" style={{ justifyContent: "center" }}>
+                <Link
+                  href="/provinces"
+                  className="filter-btn active"
+                  style={{ textDecoration: "none" }}
+                >
+                  Province Directory &rarr;
+                </Link>
+              </div>
+            </div>
+
+            <ProvinceStepExplorer
+              provinces={provinces}
+              syncUrlQuery={false}
+              onOpenEnquiry={openBooking}
+            />
+          </section>
+        )}
 
         {/* ADVANCE BOOKING PROCEDURE (6-STEP JOURNEY MAP) */}
         <section
