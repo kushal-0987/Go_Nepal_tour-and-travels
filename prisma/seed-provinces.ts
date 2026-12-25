@@ -22,9 +22,9 @@ function assertLocalDatabaseOnly() {
       `SAFETY BLOCK: Refusing to run province seed against non-local host "${host}".`,
     );
   }
-  if (dbName !== "go_nepal_expedition") {
+  if (dbName !== "go_nepal_expedition" && !(process.env.ALLOW_PROD_SEED === "1" && dbName === "gonepal_db")) {
     throw new Error(
-      `SAFETY BLOCK: Unexpected local database name "${dbName}". Expected "go_nepal_expedition".`,
+      `SAFETY BLOCK: Unexpected local database name "${dbName}". Expected "go_nepal_expedition" (or set ALLOW_PROD_SEED=1 for "gonepal_db").`,
     );
   }
   console.log(

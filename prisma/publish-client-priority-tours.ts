@@ -9,7 +9,7 @@ function assertLocalDatabaseOnly() {
   if (host !== "localhost" && host !== "127.0.0.1") {
     throw new Error(`SAFETY BLOCK: Non-local host "${host}".`);
   }
-  if (dbName !== "go_nepal_expedition") {
+  if (dbName !== "go_nepal_expedition" && !(process.env.ALLOW_PROD_SEED === "1" && dbName === "gonepal_db")) {
     throw new Error(`SAFETY BLOCK: Unexpected database "${dbName}".`);
   }
   console.log(`[Safety OK] host=${host} db=${dbName}`);
