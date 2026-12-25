@@ -68,6 +68,43 @@ export const departureInputSchema = z.object({
 export const faqInputSchema = z.object({
   question: z.string().trim().min(3, "FAQ question is required"),
   answer: z.string().trim().min(3, "FAQ answer is required"),
+  adminApproved: z.boolean().optional().default(true),
+  evidenceCodes: z.array(z.string().trim().min(1)).optional().default([]),
+});
+
+export const routeStopInputSchema = z.object({
+  name: z.string().trim().min(1, "Route stop name is required"),
+  district: optionalUnlimitedString,
+  provinceSlug: optionalUnlimitedString,
+  destinationId: optionalUnlimitedString,
+  latitude: z.preprocess(
+    (val) => (val === "" || val === null || val === undefined ? null : val),
+    z.coerce.number().min(-90).max(90).nullable().optional()
+  ),
+  longitude: z.preprocess(
+    (val) => (val === "" || val === null || val === undefined ? null : val),
+    z.coerce.number().min(-180).max(180).nullable().optional()
+  ),
+  elevationM: z.preprocess(
+    (val) => (val === "" || val === null || val === undefined ? null : val),
+    z.coerce.number().int().min(0).nullable().optional()
+  ),
+  segmentMode: z
+    .enum(["ROAD", "TREK", "FLIGHT", "CABLE_CAR", "BOAT"])
+    .optional()
+    .default("ROAD"),
+  isStart: z.boolean().optional().default(false),
+  isEnd: z.boolean().optional().default(false),
+  isOvernight: z.boolean().optional().default(false),
+  stayNote: optionalUnlimitedString,
+});
+
+export const provinceLinkInputSchema = z.object({
+  provinceSlug: z.string().trim().min(1),
+  relationType: z
+    .enum(["PRIMARY", "INCLUDES_STOP", "CROSS_PROVINCE"])
+    .optional()
+    .default("INCLUDES_STOP"),
 });
 
 export const reviewInputSchema = z.object({
@@ -186,10 +223,47 @@ export const tripCreateSchema = z.object({
   excludeGroups: z.array(serviceGroupInputSchema).optional().default([]),
   priceTiers: z.array(priceTierInputSchema).optional().default([]),
   badge: optionalUnlimitedString,
-  isPublished: z.boolean().optional().default(true),
+  isPublished: z.boolean().optional().default(false),
   isFeatured: z.boolean().optional().default(false),
   isTopTrek: z.boolean().optional().default(false),
   featuredOrder: z.coerce.number().int().min(0).optional().default(0),
+  workflowStage: z
+    .enum(["DRAFT", "NEEDS_REVIEW", "APPROVED", "PUBLISHED", "ARCHIVED"])
+    .optional()
+    .default("DRAFT"),
+  sourceStatus: z
+    .enum([
+      "CLIENT_CONFIRMED",
+      "SOURCE_SUPPORTED",
+      "PROPOSED",
+      "CONFLICT_HOLD",
+      "RESEARCH_LEAD",
+    ])
+    .nullable()
+    .optional(),
+  catalogueCode: optionalUnlimitedString,
+  packageType: optionalUnlimitedString,
+  durationNights: z.preprocess(
+    (val) => (val === "" || val === null || val === undefined ? null : val),
+    z.coerce.number().int().min(0).nullable().optional()
+  ),
+  clientDurationNote: optionalUnlimitedString,
+  validationNotes: optionalUnlimitedString,
+  routeSummary: optionalUnlimitedString,
+  primaryProvinceSlug: optionalUnlimitedString,
+  additionalProvinces: z.array(provinceLinkInputSchema).optional().default([]),
+  packageFamilySlug: optionalUnlimitedString,
+  variantDifference: optionalUnlimitedString,
+  priceConfirmed: z.boolean().optional().default(false),
+  altitudeApplies: z.boolean().optional().default(true),
+  difficultyApproved: z.boolean().optional().default(false),
+  imageVerified: z.boolean().optional().default(false),
+  imageSourceUrl: optionalUnlimitedString,
+  imageProvider: optionalUnlimitedString,
+  imageLicense: optionalUnlimitedString,
+  imageCheckedAt: optionalUnlimitedString,
+  routeStops: z.array(routeStopInputSchema).optional().default([]),
+  sourceCodes: z.array(z.string().trim().min(1)).optional().default([]),
   metaTitle: optionalUnlimitedString,
   metaDescription: optionalUnlimitedString,
   itinerary: z.array(itineraryDayInputSchema).optional().default([]),
@@ -264,6 +338,42 @@ export const tripPatchSchema = z.object({
   isFeatured: z.boolean().optional(),
   isTopTrek: z.boolean().optional(),
   featuredOrder: z.coerce.number().int().min(0).optional(),
+  workflowStage: z
+    .enum(["DRAFT", "NEEDS_REVIEW", "APPROVED", "PUBLISHED", "ARCHIVED"])
+    .optional(),
+  sourceStatus: z
+    .enum([
+      "CLIENT_CONFIRMED",
+      "SOURCE_SUPPORTED",
+      "PROPOSED",
+      "CONFLICT_HOLD",
+      "RESEARCH_LEAD",
+    ])
+    .nullable()
+    .optional(),
+  catalogueCode: optionalUnlimitedString,
+  packageType: optionalUnlimitedString,
+  durationNights: z.preprocess(
+    (val) => (val === "" || val === null || val === undefined ? null : val),
+    z.coerce.number().int().min(0).nullable().optional()
+  ),
+  clientDurationNote: optionalUnlimitedString,
+  validationNotes: optionalUnlimitedString,
+  routeSummary: optionalUnlimitedString,
+  primaryProvinceSlug: optionalUnlimitedString,
+  additionalProvinces: z.array(provinceLinkInputSchema).optional(),
+  packageFamilySlug: optionalUnlimitedString,
+  variantDifference: optionalUnlimitedString,
+  priceConfirmed: z.boolean().optional(),
+  altitudeApplies: z.boolean().optional(),
+  difficultyApproved: z.boolean().optional(),
+  imageVerified: z.boolean().optional(),
+  imageSourceUrl: optionalUnlimitedString,
+  imageProvider: optionalUnlimitedString,
+  imageLicense: optionalUnlimitedString,
+  imageCheckedAt: optionalUnlimitedString,
+  routeStops: z.array(routeStopInputSchema).optional(),
+  sourceCodes: z.array(z.string().trim().min(1)).optional(),
   metaTitle: optionalUnlimitedString,
   metaDescription: optionalUnlimitedString,
   itinerary: z.array(itineraryDayInputSchema).optional(),

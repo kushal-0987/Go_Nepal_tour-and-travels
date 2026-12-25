@@ -36,6 +36,21 @@ async function AdminEditTripGate({
         },
         faqs: { orderBy: { sortOrder: "asc" } },
         reviews: { orderBy: { createdAt: "desc" } },
+        primaryProvince: {
+          select: { slug: true, shortLabel: true, officialName: true },
+        },
+        provinces: {
+          orderBy: { sortOrder: "asc" },
+          include: {
+            province: { select: { slug: true, shortLabel: true, officialName: true } },
+          },
+        },
+        routeStops: { orderBy: { stopOrder: "asc" } },
+        evidenceLinks: {
+          include: {
+            evidence: { select: { code: true } },
+          },
+        },
       },
     }),
     prisma.destinationCountry.findMany({
@@ -67,6 +82,27 @@ async function AdminEditTripGate({
   if (!trip) {
     notFound();
   }
+
+  const siblings = trip.packageFamilySlug
+    ? await prisma.trip.findMany({
+        where: {
+          packageFamilySlug: trip.packageFamilySlug,
+          id: { not: trip.id },
+        },
+        orderBy: [{ days: "asc" }, { name: "asc" }],
+        select: {
+          id: true,
+          slug: true,
+          name: true,
+          days: true,
+          durationNights: true,
+          isPublished: true,
+          workflowStage: true,
+          sourceStatus: true,
+          variantDifference: true,
+        },
+      })
+    : [];
 
   const serializedTrip: AdminTripEditorDTO = {
     id: trip.id,
@@ -112,6 +148,47 @@ async function AdminEditTripGate({
     isFeatured: trip.isFeatured,
     isTopTrek: Boolean(trip.isTopTrek),
     featuredOrder: trip.featuredOrder,
+    workflowStage: trip.workflowStage,
+    sourceStatus: trip.sourceStatus,
+    catalogueCode: trip.catalogueCode,
+    packageType: trip.packageType,
+    durationNights: trip.durationNights,
+    clientDurationNote: trip.clientDurationNote,
+    validationNotes: trip.validationNotes,
+    routeSummary: trip.routeSummary,
+    primaryProvinceSlug: trip.primaryProvince?.slug ?? null,
+    additionalProvinces: trip.provinces
+      .filter((tp) => tp.relationType !== "PRIMARY")
+      .map((tp) => ({
+        provinceSlug: tp.province.slug,
+        relationType:
+          tp.relationType === "CROSS_PROVINCE" ? "CROSS_PROVINCE" : "INCLUDES_STOP",
+      })),
+    packageFamilySlug: trip.packageFamilySlug,
+    variantDifference: trip.variantDifference,
+    priceConfirmed: trip.priceConfirmed,
+    altitudeApplies: trip.altitudeApplies,
+    difficultyApproved: trip.difficultyApproved,
+    imageVerified: trip.imageVerified,
+    imageSourceUrl: trip.imageSourceUrl,
+    imageProvider: trip.imageProvider,
+    imageLicense: trip.imageLicense,
+    imageCheckedAt: trip.imageCheckedAt,
+    routeStops: trip.routeStops.map((st) => ({
+      name: st.name,
+      district: st.district ?? "",
+      provinceSlug: st.provinceSlug ?? "",
+      destinationId: st.destinationId ?? "",
+      latitude: st.latitude !== null ? String(st.latitude) : "",
+      longitude: st.longitude !== null ? String(st.longitude) : "",
+      elevationM: st.elevationM !== null ? String(st.elevationM) : "",
+      segmentMode: st.segmentMode,
+      isStart: st.isStart,
+      isEnd: st.isEnd,
+      isOvernight: st.isOvernight,
+      stayNote: st.stayNote ?? "",
+    })),
+    sourceCodes: trip.evidenceLinks.map((el) => el.evidence.code),
     metaTitle: trip.metaTitle,
     metaDescription: trip.metaDescription,
     itinerary: trip.itinerary.map((d) => ({
@@ -172,6 +249,7 @@ async function AdminEditTripGate({
       mode="edit"
       justCreated={justCreated}
       initialTrip={serializedTrip}
+      siblings={siblings}
       countries={countries}
       categories={categories}
       regions={regions}

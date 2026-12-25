@@ -3,6 +3,7 @@ import prisma from "@/backend/lib/prisma";
 import { requireAdminApi } from "@/backend/lib/auth/guards";
 import { revalidatePublicCatalog, slugify } from "@/backend/lib/admin-cache";
 import { tripCreateSchema, tripDraftSchema } from "@/backend/lib/admin-trip-schemas";
+import { evaluatePublishGate } from "@/backend/lib/route-qa";
 
 export async function GET(request: Request) {
   const auth = await requireAdminApi(request, { permission: "trips:read" });
@@ -20,14 +21,32 @@ export async function GET(request: Request) {
       area: true,
       image: true,
       days: true,
+      durationNights: true,
       maxAltitude: true,
       difficulty: true,
       price: true,
+      priceConfirmed: true,
       groupMax: true,
       isPublished: true,
       isFeatured: true,
       isTopTrek: true,
       featuredOrder: true,
+      workflowStage: true,
+      sourceStatus: true,
+      catalogueCode: true,
+      packageType: true,
+      packageFamilySlug: true,
+      imageVerified: true,
+      primaryProvince: {
+        select: { slug: true, shortLabel: true, officialName: true },
+      },
+      provinces: {
+        orderBy: { sortOrder: "asc" },
+        select: {
+          relationType: true,
+          province: { select: { slug: true, shortLabel: true } },
+        },
+      },
       updatedAt: true,
       _count: {
         select: {
@@ -36,6 +55,7 @@ export async function GET(request: Request) {
           bookings: true,
           faqs: true,
           reviews: true,
+          routeStops: true,
         },
       },
     },
@@ -66,6 +86,20 @@ export async function POST(request: Request) {
     }
 
     const d = parsed.data;
+    const gate = evaluatePublishGate({
+      wantsPublished: Boolean(d.isPublished),
+      workflowStage: d.workflowStage,
+      sourceStatus: d.sourceStatus ?? null,
+      imageVerified: d.imageVerified,
+      itineraryDayCount: d.itinerary.length,
+    });
+    if (!gate.allowed) {
+      return NextResponse.json(
+        { ok: false, error: gate.blockingErrors.join(" ") },
+        { status: 400 }
+      );
+    }
+
     const normalizedSlug = slugify(d.slug || d.name);
     if (!normalizedSlug) {
       return NextResponse.json(
@@ -132,6 +166,50 @@ export async function POST(request: Request) {
       160
     );
 
+    const allProvinces = await prisma.province.findMany({
+      select: { id: true, slug: true },
+    });
+    const provMap = new Map(allProvinces.map((p) => [p.slug, p.id]));
+    const primaryProvinceId = d.primaryProvinceSlug
+      ? provMap.get(d.primaryProvinceSlug) ?? null
+      : null;
+
+    const provinceLinksToCreate: {
+      provinceId: string;
+      relationType: "PRIMARY" | "INCLUDES_STOP" | "CROSS_PROVINCE";
+      sortOrder: number;
+    }[] = [];
+    if (primaryProvinceId) {
+      provinceLinksToCreate.push({
+        provinceId: primaryProvinceId,
+        relationType: "PRIMARY",
+        sortOrder: 0,
+      });
+    }
+    for (const extra of d.additionalProvinces ?? []) {
+      const pid = provMap.get(extra.provinceSlug);
+      if (pid && !provinceLinksToCreate.some((x) => x.provinceId === pid)) {
+        provinceLinksToCreate.push({
+          provinceId: pid,
+          relationType:
+            extra.relationType === "PRIMARY" ? "INCLUDES_STOP" : extra.relationType,
+          sortOrder: provinceLinksToCreate.length,
+        });
+      }
+    }
+
+    const sourceRows =
+      d.sourceCodes && d.sourceCodes.length > 0
+        ? await prisma.sourceEvidence.findMany({
+            where: { code: { in: d.sourceCodes } },
+            select: { id: true },
+          })
+        : [];
+
+    const effectiveWorkflowStage = d.isPublished
+      ? "PUBLISHED"
+      : d.workflowStage || "DRAFT";
+
     const created = await prisma.trip.create({
       data: {
         slug: normalizedSlug,
@@ -175,9 +253,75 @@ export async function POST(request: Request) {
         isFeatured: d.isFeatured,
         isTopTrek: d.isTopTrek,
         featuredOrder: d.featuredOrder,
+        workflowStage: effectiveWorkflowStage,
+        sourceStatus: d.sourceStatus ?? null,
+        catalogueCode: d.catalogueCode || null,
+        packageType: d.packageType || null,
+        durationNights: d.durationNights ?? (d.days > 1 ? d.days - 1 : 0),
+        clientDurationNote: d.clientDurationNote || null,
+        validationNotes: d.validationNotes || null,
+        routeSummary: d.routeSummary || null,
+        primaryProvinceId,
+        packageFamilySlug: d.packageFamilySlug || null,
+        variantDifference: d.variantDifference || null,
+        priceConfirmed: d.priceConfirmed ?? d.price > 0,
+        altitudeApplies: d.altitudeApplies ?? true,
+        difficultyApproved: d.difficultyApproved ?? false,
+        imageVerified: d.imageVerified ?? false,
+        imageSourceUrl: d.imageSourceUrl || null,
+        imageProvider: d.imageProvider || null,
+        imageLicense: d.imageLicense || null,
+        imageCheckedAt: d.imageCheckedAt || null,
         metaTitle: d.metaTitle || defaultMetaTitle,
         metaDescription: d.metaDescription || defaultMetaDescription,
         ogImage: d.image,
+        provinces:
+          provinceLinksToCreate.length > 0
+            ? { create: provinceLinksToCreate }
+            : undefined,
+        routeStops:
+          d.routeStops && d.routeStops.length > 0
+            ? {
+                create: d.routeStops.map((st, idx) => ({
+                  stopOrder: idx + 1,
+                  name: st.name,
+                  district: st.district || null,
+                  provinceSlug: st.provinceSlug || null,
+                  destinationId: st.destinationId || null,
+                  latitude: st.latitude ?? null,
+                  longitude: st.longitude ?? null,
+                  elevationM: st.elevationM ?? null,
+                  segmentMode: st.segmentMode || "ROAD",
+                  isStart: Boolean(st.isStart),
+                  isEnd: Boolean(st.isEnd),
+                  isOvernight: Boolean(st.isOvernight),
+                  stayNote: st.stayNote || null,
+                })),
+              }
+            : undefined,
+        evidenceLinks:
+          sourceRows.length > 0
+            ? {
+                create: sourceRows.map((sr) => ({
+                  evidenceId: sr.id,
+                })),
+              }
+            : undefined,
+        auditLogs: {
+          create: {
+            adminUserId: auth.admin.id,
+            adminEmail: auth.admin.email,
+            action: "CREATE",
+            changedFields: ["slug", "name", "workflowStage", "isPublished"],
+            nextSnapshot: {
+              slug: normalizedSlug,
+              name: d.name,
+              isPublished: d.isPublished,
+              workflowStage: effectiveWorkflowStage,
+              sourceStatus: d.sourceStatus ?? null,
+            },
+          },
+        },
         itinerary:
           d.itinerary.length > 0
             ? {
@@ -220,6 +364,8 @@ export async function POST(request: Request) {
                   question: f.question,
                   answer: f.answer,
                   sortOrder: idx + 1,
+                  adminApproved: f.adminApproved ?? true,
+                  evidenceCodes: f.evidenceCodes ?? [],
                 })),
               }
             : undefined,

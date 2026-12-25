@@ -3,6 +3,7 @@ import prisma from "@/backend/lib/prisma";
 import { requireAdminApi } from "@/backend/lib/auth/guards";
 import { revalidatePublicCatalog, slugify } from "@/backend/lib/admin-cache";
 import { tripPatchSchema } from "@/backend/lib/admin-trip-schemas";
+import { evaluatePublishGate } from "@/backend/lib/route-qa";
 import {
   parseCustomSections,
   parsePriceTiers,
@@ -31,6 +32,21 @@ export async function GET(
       },
       faqs: { orderBy: { sortOrder: "asc" } },
       reviews: { orderBy: { createdAt: "desc" } },
+      primaryProvince: {
+        select: { slug: true, shortLabel: true, officialName: true },
+      },
+      provinces: {
+        orderBy: { sortOrder: "asc" },
+        include: {
+          province: { select: { slug: true, shortLabel: true, officialName: true } },
+        },
+      },
+      routeStops: { orderBy: { stopOrder: "asc" } },
+      evidenceLinks: {
+        include: {
+          evidence: { select: { code: true, title: true, url: true } },
+        },
+      },
       _count: {
         select: {
           itinerary: true,
@@ -159,6 +175,55 @@ export async function PATCH(
       }
     }
 
+    const effectiveWantsPublished =
+      d.isPublished !== undefined ? d.isPublished : existing.isPublished;
+    const effectiveSourceStatus =
+      d.sourceStatus !== undefined ? d.sourceStatus : existing.sourceStatus;
+    const effectiveImageVerified =
+      d.imageVerified !== undefined ? d.imageVerified : existing.imageVerified;
+    const itineraryDayCount =
+      d.itinerary !== undefined
+        ? d.itinerary.length
+        : await prisma.tripItineraryDay.count({ where: { tripId: id } });
+
+    let effectiveWorkflowStage = d.workflowStage ?? existing.workflowStage;
+    if (effectiveWantsPublished && effectiveWorkflowStage === "DRAFT") {
+      effectiveWorkflowStage = "PUBLISHED";
+    } else if (
+      d.isPublished === false &&
+      existing.isPublished === true &&
+      d.workflowStage === undefined
+    ) {
+      effectiveWorkflowStage = "DRAFT";
+    }
+
+    const publishGate = evaluatePublishGate({
+      wantsPublished: effectiveWantsPublished,
+      workflowStage: effectiveWorkflowStage,
+      sourceStatus: effectiveSourceStatus,
+      imageVerified: effectiveImageVerified,
+      itineraryDayCount,
+    });
+    if (!publishGate.allowed) {
+      return NextResponse.json(
+        { ok: false, error: publishGate.blockingErrors.join(" ") },
+        { status: 400 }
+      );
+    }
+
+    const shouldSyncProvinces =
+      d.primaryProvinceSlug !== undefined || d.additionalProvinces !== undefined;
+    const allProvinces = shouldSyncProvinces
+      ? await prisma.province.findMany({ select: { id: true, slug: true } })
+      : [];
+    const provMap = new Map(allProvinces.map((p) => [p.slug, p.id]));
+    const resolvedPrimaryProvinceId =
+      d.primaryProvinceSlug !== undefined
+        ? d.primaryProvinceSlug
+          ? provMap.get(d.primaryProvinceSlug) ?? null
+          : null
+        : existing.primaryProvinceId;
+
     const updated = await prisma.$transaction(async (tx) => {
       const trip = await tx.trip.update({
         where: { id },
@@ -226,6 +291,59 @@ export async function PATCH(
           ...(d.isFeatured !== undefined ? { isFeatured: d.isFeatured } : {}),
           ...(d.isTopTrek !== undefined ? { isTopTrek: d.isTopTrek } : {}),
           ...(d.featuredOrder !== undefined ? { featuredOrder: d.featuredOrder } : {}),
+          workflowStage: effectiveWorkflowStage,
+          ...(d.sourceStatus !== undefined ? { sourceStatus: d.sourceStatus } : {}),
+          ...(d.catalogueCode !== undefined
+            ? { catalogueCode: d.catalogueCode || null }
+            : {}),
+          ...(d.packageType !== undefined
+            ? { packageType: d.packageType || null }
+            : {}),
+          ...(d.durationNights !== undefined
+            ? { durationNights: d.durationNights }
+            : {}),
+          ...(d.clientDurationNote !== undefined
+            ? { clientDurationNote: d.clientDurationNote || null }
+            : {}),
+          ...(d.validationNotes !== undefined
+            ? { validationNotes: d.validationNotes || null }
+            : {}),
+          ...(d.routeSummary !== undefined
+            ? { routeSummary: d.routeSummary || null }
+            : {}),
+          ...(d.primaryProvinceSlug !== undefined
+            ? { primaryProvinceId: resolvedPrimaryProvinceId }
+            : {}),
+          ...(d.packageFamilySlug !== undefined
+            ? { packageFamilySlug: d.packageFamilySlug || null }
+            : {}),
+          ...(d.variantDifference !== undefined
+            ? { variantDifference: d.variantDifference || null }
+            : {}),
+          ...(d.priceConfirmed !== undefined
+            ? { priceConfirmed: d.priceConfirmed }
+            : {}),
+          ...(d.altitudeApplies !== undefined
+            ? { altitudeApplies: d.altitudeApplies }
+            : {}),
+          ...(d.difficultyApproved !== undefined
+            ? { difficultyApproved: d.difficultyApproved }
+            : {}),
+          ...(d.imageVerified !== undefined
+            ? { imageVerified: d.imageVerified }
+            : {}),
+          ...(d.imageSourceUrl !== undefined
+            ? { imageSourceUrl: d.imageSourceUrl || null }
+            : {}),
+          ...(d.imageProvider !== undefined
+            ? { imageProvider: d.imageProvider || null }
+            : {}),
+          ...(d.imageLicense !== undefined
+            ? { imageLicense: d.imageLicense || null }
+            : {}),
+          ...(d.imageCheckedAt !== undefined
+            ? { imageCheckedAt: d.imageCheckedAt || null }
+            : {}),
           ...(d.metaTitle !== undefined ? { metaTitle: d.metaTitle || null } : {}),
           ...(d.metaDescription !== undefined
             ? { metaDescription: d.metaDescription || null }
@@ -279,10 +397,142 @@ export async function PATCH(
               question: f.question,
               answer: f.answer,
               sortOrder: idx + 1,
+              adminApproved: f.adminApproved ?? true,
+              evidenceCodes: f.evidenceCodes ?? [],
             })),
           });
         }
       }
+
+      if (shouldSyncProvinces) {
+        const desiredLinks: {
+          provinceId: string;
+          relationType: "PRIMARY" | "INCLUDES_STOP" | "CROSS_PROVINCE";
+          sortOrder: number;
+        }[] = [];
+        if (resolvedPrimaryProvinceId) {
+          desiredLinks.push({
+            provinceId: resolvedPrimaryProvinceId,
+            relationType: "PRIMARY",
+            sortOrder: 0,
+          });
+        }
+        if (d.additionalProvinces !== undefined) {
+          for (const extra of d.additionalProvinces) {
+            const pid = provMap.get(extra.provinceSlug);
+            if (pid && !desiredLinks.some((x) => x.provinceId === pid)) {
+              desiredLinks.push({
+                provinceId: pid,
+                relationType:
+                  extra.relationType === "PRIMARY"
+                    ? "INCLUDES_STOP"
+                    : extra.relationType,
+                sortOrder: desiredLinks.length,
+              });
+            }
+          }
+        } else {
+          const existingSecondary = await tx.tripProvince.findMany({
+            where: { tripId: id, relationType: { not: "PRIMARY" } },
+            orderBy: { sortOrder: "asc" },
+          });
+          for (const ex of existingSecondary) {
+            if (!desiredLinks.some((x) => x.provinceId === ex.provinceId)) {
+              desiredLinks.push({
+                provinceId: ex.provinceId,
+                relationType: ex.relationType,
+                sortOrder: desiredLinks.length,
+              });
+            }
+          }
+        }
+        await tx.tripProvince.deleteMany({ where: { tripId: id } });
+        if (desiredLinks.length > 0) {
+          await tx.tripProvince.createMany({
+            data: desiredLinks.map((lnk) => ({
+              tripId: id,
+              provinceId: lnk.provinceId,
+              relationType: lnk.relationType,
+              sortOrder: lnk.sortOrder,
+            })),
+          });
+        }
+      }
+
+      if (d.routeStops !== undefined) {
+        await tx.tripRouteStop.deleteMany({ where: { tripId: id } });
+        if (d.routeStops.length > 0) {
+          await tx.tripRouteStop.createMany({
+            data: d.routeStops.map((st, idx) => ({
+              tripId: id,
+              stopOrder: idx + 1,
+              name: st.name,
+              district: st.district || null,
+              provinceSlug: st.provinceSlug || null,
+              destinationId: st.destinationId || null,
+              latitude: st.latitude ?? null,
+              longitude: st.longitude ?? null,
+              elevationM: st.elevationM ?? null,
+              segmentMode: st.segmentMode || "ROAD",
+              isStart: Boolean(st.isStart),
+              isEnd: Boolean(st.isEnd),
+              isOvernight: Boolean(st.isOvernight),
+              stayNote: st.stayNote || null,
+            })),
+          });
+        }
+      }
+
+      if (d.sourceCodes !== undefined) {
+        await tx.tripSourceEvidence.deleteMany({ where: { tripId: id } });
+        if (d.sourceCodes.length > 0) {
+          const evRows = await tx.sourceEvidence.findMany({
+            where: { code: { in: d.sourceCodes } },
+            select: { id: true },
+          });
+          if (evRows.length > 0) {
+            await tx.tripSourceEvidence.createMany({
+              data: evRows.map((ev) => ({
+                tripId: id,
+                evidenceId: ev.id,
+              })),
+            });
+          }
+        }
+      }
+
+      await tx.packageAuditLog.create({
+        data: {
+          tripId: id,
+          adminUserId: auth.admin.id,
+          adminEmail: auth.admin.email,
+          action:
+            d.isPublished !== undefined && d.isPublished !== existing.isPublished
+              ? d.isPublished
+                ? "PUBLISH"
+                : "UNPUBLISH"
+              : "UPDATE",
+          changedFields: Object.keys(d).filter((k) => k !== "expectedUpdatedAt"),
+          previousSnapshot: {
+            slug: existing.slug,
+            name: existing.name,
+            isPublished: existing.isPublished,
+            workflowStage: existing.workflowStage,
+            sourceStatus: existing.sourceStatus,
+            days: existing.days,
+            durationNights: existing.durationNights,
+          },
+          nextSnapshot: {
+            slug: nextSlug,
+            name: trip.name,
+            isPublished: trip.isPublished,
+            workflowStage: trip.workflowStage,
+            sourceStatus: trip.sourceStatus,
+            days: trip.days,
+            durationNights: trip.durationNights,
+          },
+        },
+      });
 
       if (d.reviews !== undefined) {
         await tx.tripReview.deleteMany({ where: { tripId: id } });
@@ -370,6 +620,21 @@ export async function PATCH(
           },
           faqs: { orderBy: { sortOrder: "asc" } },
           reviews: { orderBy: { createdAt: "desc" } },
+          primaryProvince: {
+            select: { slug: true, shortLabel: true, officialName: true },
+          },
+          provinces: {
+            orderBy: { sortOrder: "asc" },
+            include: {
+              province: { select: { slug: true, shortLabel: true, officialName: true } },
+            },
+          },
+          routeStops: { orderBy: { stopOrder: "asc" } },
+          evidenceLinks: {
+            include: {
+              evidence: { select: { code: true, title: true } },
+            },
+          },
         },
       });
 
@@ -417,6 +682,48 @@ export async function PATCH(
         isFeatured: full.isFeatured,
         isTopTrek: Boolean(full.isTopTrek),
         featuredOrder: full.featuredOrder,
+        workflowStage: full.workflowStage,
+        sourceStatus: full.sourceStatus,
+        catalogueCode: full.catalogueCode,
+        packageType: full.packageType,
+        durationNights: full.durationNights,
+        clientDurationNote: full.clientDurationNote,
+        validationNotes: full.validationNotes,
+        routeSummary: full.routeSummary,
+        primaryProvinceSlug: full.primaryProvince?.slug ?? null,
+        additionalProvinces: full.provinces
+          .filter((tp) => tp.relationType !== "PRIMARY")
+          .map((tp) => ({
+            provinceSlug: tp.province.slug,
+            relationType: tp.relationType,
+          })),
+        packageFamilySlug: full.packageFamilySlug,
+        variantDifference: full.variantDifference,
+        priceConfirmed: full.priceConfirmed,
+        altitudeApplies: full.altitudeApplies,
+        difficultyApproved: full.difficultyApproved,
+        imageVerified: full.imageVerified,
+        imageSourceUrl: full.imageSourceUrl,
+        imageProvider: full.imageProvider,
+        imageLicense: full.imageLicense,
+        imageCheckedAt: full.imageCheckedAt,
+        routeStops: full.routeStops.map((st) => ({
+          id: st.id,
+          stopOrder: st.stopOrder,
+          name: st.name,
+          district: st.district,
+          provinceSlug: st.provinceSlug,
+          destinationId: st.destinationId,
+          latitude: st.latitude,
+          longitude: st.longitude,
+          elevationM: st.elevationM,
+          segmentMode: st.segmentMode,
+          isStart: st.isStart,
+          isEnd: st.isEnd,
+          isOvernight: st.isOvernight,
+          stayNote: st.stayNote,
+        })),
+        sourceCodes: full.evidenceLinks.map((el) => el.evidence.code),
         metaTitle: full.metaTitle,
         metaDescription: full.metaDescription,
         itinerary: full.itinerary.map((day) => ({
@@ -450,6 +757,8 @@ export async function PATCH(
           id: f.id,
           question: f.question,
           answer: f.answer,
+          adminApproved: f.adminApproved,
+          evidenceCodes: f.evidenceCodes ?? [],
         })),
         reviews: full.reviews.map((r) => ({
           id: r.id,

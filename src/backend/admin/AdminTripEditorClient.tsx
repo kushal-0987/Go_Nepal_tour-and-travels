@@ -61,9 +61,20 @@ import {
 } from "@/backend/lib/admin-presets";
 import { detectEssentialTopic } from "@/backend/lib/trip-seo-sections";
 import AdminShell, { type AdminIdentityDTO } from "./AdminShell";
+import AdminProvinceRouteBuilderPanel, {
+  type AdditionalProvinceFormDraft,
+  type AdminSiblingSummary,
+  type ProvinceRouteFieldsState,
+  type RouteStopFormDraft,
+} from "./AdminProvinceRouteBuilderPanel";
+import type {
+  SourceStatusValue,
+  WorkflowStageValue,
+} from "@/backend/lib/route-qa";
 
 export type EditorTabKey =
   | "overview"
+  | "route-builder"
   | "media"
   | "itinerary"
   | "includes"
@@ -128,6 +139,8 @@ export interface AdminFaqDTO {
   id?: string;
   question: string;
   answer: string;
+  adminApproved?: boolean;
+  evidenceCodes?: string[];
 }
 
 export interface AdminReviewDTO {
@@ -186,6 +199,28 @@ export interface AdminTripEditorDTO {
   isFeatured: boolean;
   isTopTrek?: boolean;
   featuredOrder: number;
+  workflowStage?: WorkflowStageValue;
+  sourceStatus?: SourceStatusValue | null;
+  catalogueCode?: string | null;
+  packageType?: string | null;
+  durationNights?: number | null;
+  clientDurationNote?: string | null;
+  validationNotes?: string | null;
+  routeSummary?: string | null;
+  primaryProvinceSlug?: string | null;
+  additionalProvinces?: AdditionalProvinceFormDraft[];
+  packageFamilySlug?: string | null;
+  variantDifference?: string | null;
+  priceConfirmed?: boolean;
+  altitudeApplies?: boolean;
+  difficultyApproved?: boolean;
+  imageVerified?: boolean;
+  imageSourceUrl?: string | null;
+  imageProvider?: string | null;
+  imageLicense?: string | null;
+  imageCheckedAt?: string | null;
+  routeStops?: RouteStopFormDraft[];
+  sourceCodes?: string[];
   metaTitle: string | null;
   metaDescription: string | null;
   itinerary: AdminItineraryDayDTO[];
@@ -235,6 +270,8 @@ interface DepartureDraft {
 interface FaqDraft {
   question: string;
   answer: string;
+  adminApproved?: boolean;
+  evidenceCodes?: string[];
 }
 
 interface ReviewDraft {
@@ -300,6 +337,7 @@ interface TripFormState {
   isFeatured: boolean;
   isTopTrek: boolean;
   featuredOrder: string;
+  provinceRoute: ProvinceRouteFieldsState;
   metaTitle: string;
   metaDescription: string;
   itinerary: ItineraryDraft[];
@@ -399,6 +437,30 @@ function buildInitialFormState(
       isFeatured: false,
       isTopTrek: false,
       featuredOrder: "0",
+      provinceRoute: {
+        workflowStage: "DRAFT",
+        sourceStatus: "PROPOSED",
+        catalogueCode: "",
+        packageType: "",
+        durationNights: "11",
+        clientDurationNote: "",
+        validationNotes: "",
+        routeSummary: "",
+        primaryProvinceSlug: "",
+        additionalProvinces: [],
+        packageFamilySlug: "",
+        variantDifference: "",
+        priceConfirmed: false,
+        altitudeApplies: true,
+        difficultyApproved: false,
+        imageVerified: false,
+        imageSourceUrl: "",
+        imageProvider: "",
+        imageLicense: "",
+        imageCheckedAt: "",
+        routeStops: [],
+        sourceCodes: [],
+      },
       metaTitle: "",
       metaDescription: "",
       itinerary: [
@@ -488,6 +550,35 @@ function buildInitialFormState(
     isFeatured: trip.isFeatured,
     isTopTrek: Boolean(trip.isTopTrek),
     featuredOrder: String(trip.featuredOrder),
+    provinceRoute: {
+      workflowStage: trip.workflowStage ?? (trip.isPublished ? "PUBLISHED" : "DRAFT"),
+      sourceStatus: trip.sourceStatus ?? "",
+      catalogueCode: trip.catalogueCode ?? "",
+      packageType: trip.packageType ?? "",
+      durationNights:
+        trip.durationNights !== null && trip.durationNights !== undefined
+          ? String(trip.durationNights)
+          : trip.days > 1
+          ? String(trip.days - 1)
+          : "0",
+      clientDurationNote: trip.clientDurationNote ?? "",
+      validationNotes: trip.validationNotes ?? "",
+      routeSummary: trip.routeSummary ?? "",
+      primaryProvinceSlug: trip.primaryProvinceSlug ?? "",
+      additionalProvinces: trip.additionalProvinces ?? [],
+      packageFamilySlug: trip.packageFamilySlug ?? "",
+      variantDifference: trip.variantDifference ?? "",
+      priceConfirmed: trip.priceConfirmed ?? trip.price > 0,
+      altitudeApplies: trip.altitudeApplies ?? true,
+      difficultyApproved: trip.difficultyApproved ?? trip.isPublished,
+      imageVerified: trip.imageVerified ?? trip.isPublished,
+      imageSourceUrl: trip.imageSourceUrl ?? "",
+      imageProvider: trip.imageProvider ?? "",
+      imageLicense: trip.imageLicense ?? "",
+      imageCheckedAt: trip.imageCheckedAt ?? "",
+      routeStops: trip.routeStops ?? [],
+      sourceCodes: trip.sourceCodes ?? [],
+    },
     metaTitle: trip.metaTitle ?? "",
     metaDescription: trip.metaDescription ?? "",
     itinerary: trip.itinerary.map((d) => ({
@@ -525,6 +616,8 @@ function buildInitialFormState(
     faqs: trip.faqs.map((f) => ({
       question: f.question,
       answer: f.answer,
+      adminApproved: f.adminApproved ?? true,
+      evidenceCodes: f.evidenceCodes ?? [],
     })),
     reviews: trip.reviews.map((r) => ({
       authorName: r.authorName,
@@ -1091,6 +1184,7 @@ function ImageUploadZone({
 
 const VALID_EDITOR_TABS: ReadonlySet<EditorTabKey> = new Set([
   "overview",
+  "route-builder",
   "media",
   "itinerary",
   "includes",
@@ -1107,6 +1201,7 @@ export default function AdminTripEditorClient({
   mode,
   justCreated = false,
   initialTrip,
+  siblings = [],
   countries,
   categories,
   regions,
@@ -1117,6 +1212,7 @@ export default function AdminTripEditorClient({
   mode: "create" | "edit";
   justCreated?: boolean;
   initialTrip?: AdminTripEditorDTO | null;
+  siblings?: AdminSiblingSummary[];
   countries: CountryOption[];
   categories: CategoryOption[];
   regions: RegionOption[];
@@ -1705,6 +1801,8 @@ export default function AdminTripEditorClient({
       .map((f) => ({
         question: f.question.trim(),
         answer: f.answer.trim(),
+        adminApproved: f.adminApproved ?? true,
+        evidenceCodes: f.evidenceCodes ?? [],
       }));
 
     const cleanReviews = form.reviews
@@ -1741,8 +1839,6 @@ export default function AdminTripEditorClient({
           ? Math.max(0, Number.parseInt(form.price, 10) || 0)
           : form.priceUsd.trim() !== ""
           ? Math.round((Number.parseInt(form.priceUsd, 10) || 0) * 135)
-          : nextPublished
-          ? 1000
           : 0,
       priceUsd:
         form.priceUsd.trim() !== ""
@@ -1836,6 +1932,58 @@ export default function AdminTripEditorClient({
       isFeatured: form.isFeatured,
       isTopTrek: form.isTopTrek,
       featuredOrder: Number.parseInt(form.featuredOrder || "0", 10) || 0,
+      workflowStage: nextPublished
+        ? "PUBLISHED"
+        : form.provinceRoute.workflowStage,
+      sourceStatus: form.provinceRoute.sourceStatus || null,
+      catalogueCode: form.provinceRoute.catalogueCode.trim() || null,
+      packageType: form.provinceRoute.packageType.trim() || null,
+      durationNights:
+        form.provinceRoute.durationNights.trim() !== "" &&
+        !Number.isNaN(Number(form.provinceRoute.durationNights))
+          ? Math.max(0, Number.parseInt(form.provinceRoute.durationNights, 10))
+          : null,
+      clientDurationNote: form.provinceRoute.clientDurationNote.trim() || null,
+      validationNotes: form.provinceRoute.validationNotes.trim() || null,
+      routeSummary: form.provinceRoute.routeSummary.trim() || null,
+      primaryProvinceSlug: form.provinceRoute.primaryProvinceSlug || null,
+      additionalProvinces: form.provinceRoute.additionalProvinces,
+      packageFamilySlug: form.provinceRoute.packageFamilySlug.trim() || null,
+      variantDifference: form.provinceRoute.variantDifference.trim() || null,
+      priceConfirmed: form.provinceRoute.priceConfirmed,
+      altitudeApplies: form.provinceRoute.altitudeApplies,
+      difficultyApproved: form.provinceRoute.difficultyApproved,
+      imageVerified: form.provinceRoute.imageVerified,
+      imageSourceUrl: form.provinceRoute.imageSourceUrl.trim() || null,
+      imageProvider: form.provinceRoute.imageProvider.trim() || null,
+      imageLicense: form.provinceRoute.imageLicense.trim() || null,
+      imageCheckedAt: form.provinceRoute.imageCheckedAt.trim() || null,
+      routeStops: form.provinceRoute.routeStops
+        .filter((st) => st.name.trim().length > 0)
+        .map((st) => ({
+          name: st.name.trim(),
+          district: st.district.trim() || null,
+          provinceSlug: st.provinceSlug || null,
+          destinationId: st.destinationId || null,
+          latitude:
+            st.latitude.trim() !== "" && !Number.isNaN(Number(st.latitude))
+              ? Number(st.latitude)
+              : null,
+          longitude:
+            st.longitude.trim() !== "" && !Number.isNaN(Number(st.longitude))
+              ? Number(st.longitude)
+              : null,
+          elevationM:
+            st.elevationM.trim() !== "" && !Number.isNaN(Number(st.elevationM))
+              ? Number.parseInt(st.elevationM, 10)
+              : null,
+          segmentMode: st.segmentMode,
+          isStart: st.isStart,
+          isEnd: st.isEnd,
+          isOvernight: st.isOvernight,
+          stayNote: st.stayNote.trim() || null,
+        })),
+      sourceCodes: form.provinceRoute.sourceCodes,
       metaTitle: form.metaTitle.trim() || null,
       metaDescription: form.metaDescription.trim() || null,
       ...(isEdit && lastUpdatedAt ? { expectedUpdatedAt: lastUpdatedAt } : {}),
@@ -2033,6 +2181,18 @@ export default function AdminTripEditorClient({
     icon: React.ComponentType<{ className?: string }>;
   }[] = [
     { key: "overview", label: "Overview", icon: FileText },
+    {
+      key: "route-builder",
+      label: "Province & Route",
+      badge: form.provinceRoute.primaryProvinceSlug
+        ? `${form.provinceRoute.primaryProvinceSlug.slice(0, 3).toUpperCase()}${
+            form.provinceRoute.routeStops.length > 0
+              ? `·${form.provinceRoute.routeStops.length}`
+              : ""
+          }`
+        : String(form.provinceRoute.routeStops.length),
+      icon: MapIcon,
+    },
     {
       key: "media",
       label: "Photos & Map",
@@ -2309,11 +2469,15 @@ export default function AdminTripEditorClient({
 
           {mode === "edit" && form.slug && (
             <Link
-              href={`/destinations/${form.slug}`}
+              href={
+                form.isPublished
+                  ? `/destinations/${form.slug}`
+                  : `/destinations/${form.slug}?preview=1`
+              }
               target="_blank"
               className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-[#0f766e] hover:border-[#0f766e]"
             >
-              <span>Preview Live</span>
+              <span>{form.isPublished ? "Preview Live" : "Preview Draft"}</span>
               <ArrowUpRight className="h-4 w-4" />
             </Link>
           )}
@@ -2331,9 +2495,19 @@ export default function AdminTripEditorClient({
               </button>
               <button
                 type="button"
-                disabled={saving}
+                disabled={
+                  saving ||
+                  form.provinceRoute.sourceStatus === "CONFLICT_HOLD" ||
+                  form.provinceRoute.sourceStatus === "RESEARCH_LEAD"
+                }
+                title={
+                  form.provinceRoute.sourceStatus === "CONFLICT_HOLD" ||
+                  form.provinceRoute.sourceStatus === "RESEARCH_LEAD"
+                    ? "Safe Publish Lock: Resolve CONFLICT / HOLD or RESEARCH LEAD status in Province & Route tab first"
+                    : undefined
+                }
                 onClick={() => void saveTrip(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0f766e] hover:bg-[#115e59] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60 cursor-pointer shadow-xs"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0f766e] hover:bg-[#115e59] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 cursor-pointer shadow-xs"
               >
                 {saving ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -5062,9 +5236,28 @@ export default function AdminTripEditorClient({
                   className="rounded-xl border border-slate-200 bg-[#f8fafc] p-4 space-y-3"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-[#0f766e]">
-                      FAQ #{idx + 1}
-                    </span>
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-[#0f766e]">
+                        FAQ #{idx + 1}
+                      </span>
+                      <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          disabled={!canWrite}
+                          checked={faq.adminApproved ?? true}
+                          onChange={(e) => {
+                            const next = [...form.faqs];
+                            next[idx] = {
+                              ...next[idx],
+                              adminApproved: e.target.checked,
+                            };
+                            setForm((prev) => ({ ...prev, faqs: next }));
+                          }}
+                          className="accent-[#0f766e]"
+                        />
+                        <span>Approved for Public Display</span>
+                      </label>
+                    </div>
                     {canWrite && (
                       <div className="flex items-center gap-1">
                         <button
@@ -5379,6 +5572,29 @@ export default function AdminTripEditorClient({
         </section>
       )}
 
+      {/* TAB: PROVINCE & ROUTE BUILDER */}
+      {activeTab === "route-builder" && (
+        <AdminProvinceRouteBuilderPanel
+          tripId={form.id}
+          tripSlug={form.slug}
+          days={Math.max(1, Number.parseInt(form.days || "1", 10) || 1)}
+          startPoint={form.startPoint}
+          endPoint={form.endPoint}
+          itineraryCount={form.itinerary.length}
+          isPublished={form.isPublished}
+          canWrite={canWrite}
+          value={form.provinceRoute}
+          siblings={siblings}
+          onChange={(patch) =>
+            setForm((prev) => ({
+              ...prev,
+              provinceRoute: { ...prev.provinceRoute, ...patch },
+            }))
+          }
+          onStatusMessage={(msg) => setStatusMsg(msg)}
+        />
+      )}
+
       {canWrite && (
         <div className="sticky bottom-3 z-30 mt-6 flex flex-wrap items-center justify-between gap-3 rounded-[4px] border border-slate-200 bg-white/95 px-4 py-3 shadow-md backdrop-blur-xs">
           <div className="flex items-center gap-2 text-xs font-medium">
@@ -5406,9 +5622,13 @@ export default function AdminTripEditorClient({
             </button>
             <button
               type="button"
-              disabled={saving}
+              disabled={
+                saving ||
+                form.provinceRoute.sourceStatus === "CONFLICT_HOLD" ||
+                form.provinceRoute.sourceStatus === "RESEARCH_LEAD"
+              }
               onClick={() => void saveTrip(true)}
-              className="inline-flex items-center gap-1.5 rounded-[4px] bg-[#0f766e] hover:bg-[#115e59] px-4 py-2 text-xs sm:text-sm font-semibold text-white disabled:opacity-60 cursor-pointer shadow-xs"
+              className="inline-flex items-center gap-1.5 rounded-[4px] bg-[#0f766e] hover:bg-[#115e59] px-4 py-2 text-xs sm:text-sm font-semibold text-white disabled:opacity-50 cursor-pointer shadow-xs"
             >
               {saving ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />

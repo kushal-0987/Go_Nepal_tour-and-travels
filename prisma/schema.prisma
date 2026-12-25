@@ -17,6 +17,36 @@ enum AdminRole {
   SALES_AGENT
 }
 
+enum PackageWorkflowStage {
+  DRAFT
+  NEEDS_REVIEW
+  APPROVED
+  PUBLISHED
+  ARCHIVED
+}
+
+enum PackageSourceStatus {
+  CLIENT_CONFIRMED
+  SOURCE_SUPPORTED
+  PROPOSED
+  CONFLICT_HOLD
+  RESEARCH_LEAD
+}
+
+enum ProvinceRelationType {
+  PRIMARY
+  INCLUDES_STOP
+  CROSS_PROVINCE
+}
+
+enum RouteSegmentMode {
+  ROAD
+  TREK
+  FLIGHT
+  CABLE_CAR
+  BOAT
+}
+
 enum DepartureStatus {
   OPEN
   LIMITED
@@ -224,10 +254,31 @@ model Trip {
   excludeGroups        Json     @default("[]")
   priceTiers           Json     @default("[]")
   badge                String?
-  isPublished     Boolean  @default(true)
+  isPublished     Boolean  @default(false)
   isFeatured      Boolean  @default(false)
   isTopTrek       Boolean  @default(false)
   featuredOrder   Int      @default(0)
+
+  // Province-Wise Catalogue, Route Variants & Editorial Workflow (Additive)
+  workflowStage        PackageWorkflowStage @default(DRAFT)
+  sourceStatus         PackageSourceStatus?
+  catalogueCode        String?              @unique
+  packageType          String?
+  durationNights       Int?
+  clientDurationNote   String?
+  validationNotes      String?              @db.Text
+  routeSummary         String?              @db.Text
+  primaryProvinceId    String?
+  packageFamilySlug    String?
+  variantDifference    String?              @db.Text
+  priceConfirmed       Boolean              @default(true)
+  altitudeApplies      Boolean              @default(true)
+  difficultyApproved   Boolean              @default(true)
+  imageVerified        Boolean              @default(true)
+  imageSourceUrl       String?
+  imageProvider        String?
+  imageLicense         String?
+  imageCheckedAt       String?
 
   // SEO Controls
   metaTitle       String?
@@ -240,16 +291,25 @@ model Trip {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  itinerary  TripItineraryDay[]
-  departures TripDeparture[]
-  faqs       TripFaq[]
-  reviews    TripReview[]
-  bookings   Booking[]
-  inquiries  Inquiry[]
+  itinerary       TripItineraryDay[]
+  departures      TripDeparture[]
+  faqs            TripFaq[]
+  reviews         TripReview[]
+  bookings        Booking[]
+  inquiries       Inquiry[]
+  primaryProvince Province?            @relation("PrimaryProvinceTrips", fields: [primaryProvinceId], references: [id], onDelete: SetNull)
+  featuredInProvs Province[]           @relation("ProvinceFeaturedTrip")
+  provinces       TripProvince[]
+  routeStops      TripRouteStop[]
+  evidenceLinks   TripSourceEvidence[]
+  auditLogs       PackageAuditLog[]
 
   @@index([country, isPublished])
   @@index([region, isPublished])
   @@index([isFeatured, featuredOrder])
+  @@index([primaryProvinceId, isPublished])
+  @@index([packageFamilySlug])
+  @@index([workflowStage, sourceStatus])
 }
 
 model TripItineraryDay {
@@ -297,11 +357,13 @@ model TripDeparture {
 }
 
 model TripFaq {
-  id        String @id @default(cuid())
-  tripId    String
-  question  String
-  answer    String @db.Text
-  sortOrder Int    @default(0)
+  id            String   @id @default(cuid())
+  tripId        String
+  question      String
+  answer        String   @db.Text
+  sortOrder     Int      @default(0)
+  adminApproved Boolean  @default(true)
+  evidenceCodes String[] @default([])
 
   trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
 
@@ -969,4 +1031,146 @@ model RateSetting {
   updatedAt        DateTime @updatedAt
 
   @@map("rate_settings")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 8. PROVINCE-WISE TOURS & TREKS, ROUTE STOPS, EVIDENCE & AUDIT
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Province {
+  id               String   @id @default(cuid())
+  slug             String   @unique
+  officialName     String
+  shortLabel       String
+  legacyNames      String[] @default([])
+  shortDescription String   @db.Text
+  identitySummary  String?  @db.Text
+  thumbnailImage   String
+  thumbnailSubject String?
+  featuredTripId   String?
+  sortOrder        Int      @default(0)
+  isActive         Boolean  @default(true)
+  sourceCodes      String[] @default([])
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  featuredTrip Trip?                 @relation("ProvinceFeaturedTrip", fields: [featuredTripId], references: [id], onDelete: SetNull)
+  primaryTrips Trip[]                @relation("PrimaryProvinceTrips")
+  tripLinks    TripProvince[]
+  destinations ProvinceDestination[]
+
+  @@index([isActive, sortOrder])
+}
+
+model ProvinceDestination {
+  id             String   @id @default(cuid())
+  slug           String   @unique
+  name           String
+  district       String?
+  provinceId     String
+  additionalProvSlugs String[] @default([])
+  latitude       Float?
+  longitude      Float?
+  elevationM     Int?
+  category       String?
+  summary        String?  @db.Text
+  routeNotes     String?  @db.Text
+  isResearchLead Boolean  @default(false)
+  sourceCodes    String[] @default([])
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  province   Province        @relation(fields: [provinceId], references: [id], onDelete: Cascade)
+  routeStops TripRouteStop[]
+
+  @@index([provinceId])
+  @@index([isResearchLead])
+}
+
+model TripProvince {
+  id           String               @id @default(cuid())
+  tripId       String
+  provinceId   String
+  relationType ProvinceRelationType @default(PRIMARY)
+  sortOrder    Int                  @default(0)
+  createdAt    DateTime             @default(now())
+
+  trip     Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  province Province @relation(fields: [provinceId], references: [id], onDelete: Cascade)
+
+  @@unique([tripId, provinceId])
+  @@index([provinceId, relationType])
+}
+
+model TripRouteStop {
+  id            String           @id @default(cuid())
+  tripId        String
+  stopOrder     Int
+  name          String
+  district      String?
+  provinceSlug  String?
+  destinationId String?
+  latitude      Float?
+  longitude     Float?
+  elevationM    Int?
+  segmentMode   RouteSegmentMode @default(ROAD)
+  isStart       Boolean          @default(false)
+  isEnd         Boolean          @default(false)
+  isOvernight   Boolean          @default(false)
+  stayNote      String?
+
+  trip        Trip                 @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  destination ProvinceDestination? @relation(fields: [destinationId], references: [id], onDelete: SetNull)
+
+  @@unique([tripId, stopOrder])
+  @@index([tripId])
+  @@index([provinceSlug])
+}
+
+model SourceEvidence {
+  id              String   @id @default(cuid())
+  code            String   @unique
+  title           String
+  url             String
+  publisher       String
+  sourceType      String   @default("official")
+  publicationDate String?
+  accessDate      String   @default("2026-12-24")
+  claimsSupported String[] @default([])
+  checkedBy       String?
+  notes           String?  @db.Text
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tripLinks TripSourceEvidence[]
+}
+
+model TripSourceEvidence {
+  id         String   @id @default(cuid())
+  tripId     String
+  evidenceId String
+  claimsNote String?
+  createdAt  DateTime @default(now())
+
+  trip     Trip           @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  evidence SourceEvidence @relation(fields: [evidenceId], references: [id], onDelete: Cascade)
+
+  @@unique([tripId, evidenceId])
+  @@index([evidenceId])
+}
+
+model PackageAuditLog {
+  id               String   @id @default(cuid())
+  tripId           String
+  adminUserId      String?
+  adminEmail       String?
+  action           String
+  changedFields    String[] @default([])
+  previousSnapshot Json?
+  nextSnapshot     Json?
+  createdAt        DateTime @default(now())
+
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([tripId, createdAt])
 }

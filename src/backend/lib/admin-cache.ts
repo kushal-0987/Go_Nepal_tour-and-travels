@@ -13,6 +13,7 @@ export function slugify(input: string): string {
 export function revalidatePublicCatalog(extraPaths: string[] = []): void {
   revalidateTag("taxonomy", { expire: 0 });
   revalidateTag("trips", { expire: 0 });
+  revalidateTag("provinces", { expire: 0 });
   revalidatePath("/", "layout");
   revalidatePath("/destinations");
   revalidatePath("/sitemap.xml");

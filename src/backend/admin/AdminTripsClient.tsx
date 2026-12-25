@@ -38,6 +38,17 @@ export interface AdminTripRowDTO {
   isFeatured: boolean;
   isTopTrek?: boolean;
   featuredOrder: number;
+  durationNights?: number | null;
+  priceConfirmed?: boolean;
+  workflowStage?: string;
+  sourceStatus?: string | null;
+  catalogueCode?: string | null;
+  packageType?: string | null;
+  primaryProvince?: { slug: string; shortLabel: string; officialName: string } | null;
+  provinces?: {
+    relationType: string;
+    province: { slug: string; shortLabel: string };
+  }[];
   updatedAt: string;
   _count: {
     itinerary: number;
@@ -45,7 +56,15 @@ export interface AdminTripRowDTO {
     bookings: number;
     faqs?: number;
     reviews?: number;
+    routeStops?: number;
   };
+}
+
+interface ProvinceFilterOption {
+  id: string;
+  slug: string;
+  shortLabel: string;
+  officialName: string;
 }
 
 interface CountryOption {
@@ -79,6 +98,7 @@ export default function AdminTripsClient({
   countries,
   categories,
   regions,
+  provinces = [],
 }: {
   admin: AdminIdentityDTO;
   permissions: readonly string[];
@@ -87,16 +107,18 @@ export default function AdminTripsClient({
   countries: CountryOption[];
   categories: CategoryOption[];
   regions: RegionOption[];
+  provinces?: ProvinceFilterOption[];
 }) {
   const router = useRouter();
   const [trips, setTrips] = useState(initialTrips);
   const [sectionMode, setSectionMode] = useState<"trips" | "tours">("trips");
   const [q, setQ] = useState("");
   const [countryFilter, setCountryFilter] = useState("all");
+  const [provinceFilter, setProvinceFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState<"all" | "published" | "draft">(
-    "all"
-  );
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | "published" | "draft" | "conflict_hold"
+  >("all");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<{
     type: "ok" | "err";
@@ -146,14 +168,30 @@ export default function AdminTripsClient({
     const sourcePool = query ? trips : activeModeRecords;
     return sourcePool.filter((t) => {
       if (countryFilter !== "all" && t.country !== countryFilter) return false;
+      if (
+        provinceFilter !== "all" &&
+        !(
+          t.primaryProvince?.slug === provinceFilter ||
+          (t.provinces ?? []).some((tp) => tp.province.slug === provinceFilter)
+        )
+      ) {
+        return false;
+      }
       if (!query && categoryFilter !== "all" && !t.categories.includes(categoryFilter)) {
         return false;
       }
       if (statusFilter === "published" && !t.isPublished) return false;
       if (statusFilter === "draft" && t.isPublished) return false;
       if (
+        statusFilter === "conflict_hold" &&
+        t.sourceStatus !== "CONFLICT_HOLD" &&
+        t.sourceStatus !== "RESEARCH_LEAD"
+      ) {
+        return false;
+      }
+      if (
         query &&
-        !`${t.name} ${t.slug} ${t.area} ${t.country} ${t.categories.join(" ")}`
+        !`${t.name} ${t.slug} ${t.area} ${t.country} ${t.catalogueCode ?? ""} ${t.primaryProvince?.officialName ?? ""} ${t.categories.join(" ")}`
           .toLowerCase()
           .includes(query)
       ) {
@@ -161,7 +199,7 @@ export default function AdminTripsClient({
       }
       return true;
     });
-  }, [trips, activeModeRecords, q, countryFilter, categoryFilter, statusFilter]);
+  }, [trips, activeModeRecords, q, countryFilter, provinceFilter, categoryFilter, statusFilter]);
 
   const countryNameMap = useMemo(
     () => new Map(countries.map((c) => [c.slug, c.name])),
@@ -427,17 +465,36 @@ export default function AdminTripsClient({
           ))}
         </select>
 
+        {provinces.length > 0 && (
+          <select
+            aria-label="Filter by Nepal province"
+            value={provinceFilter}
+            onChange={(e) => setProvinceFilter(e.target.value)}
+            className="rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0f1c2e] focus:border-[#0f766e] focus:outline-none"
+          >
+            <option value="all">All 7 Provinces</option>
+            {provinces.map((p) => (
+              <option key={p.id} value={p.slug}>
+                {p.officialName}
+              </option>
+            ))}
+          </select>
+        )}
+
         <select
           aria-label="Filter by status"
           value={statusFilter}
           onChange={(e) =>
-            setStatusFilter(e.target.value as "all" | "published" | "draft")
+            setStatusFilter(
+              e.target.value as "all" | "published" | "draft" | "conflict_hold",
+            )
           }
           className="rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0f1c2e] focus:border-[#0f766e] focus:outline-none"
         >
           <option value="all">All Statuses</option>
           <option value="published">Published Only</option>
-          <option value="draft">Drafts Only</option>
+          <option value="draft">Drafts / Needs Review</option>
+          <option value="conflict_hold">Conflict / Hold Only</option>
         </select>
       </div>
 
@@ -498,18 +555,34 @@ export default function AdminTripsClient({
                         className="h-11 w-16 rounded-lg object-cover border border-slate-200 shrink-0"
                       />
                       <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {t.catalogueCode && (
+                            <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-700">
+                              {t.catalogueCode}
+                            </span>
+                          )}
+                          <Link
+                            href={`/admin/trips/${t.id}`}
+                            className="font-semibold text-[#0f1c2e] hover:text-[#0f766e] truncate max-w-[220px] block"
+                          >
+                            {t.name}
+                          </Link>
+                        </div>
                         <Link
-                          href={`/admin/trips/${t.id}`}
-                          className="font-semibold text-[#0f1c2e] hover:text-[#0f766e] truncate max-w-[230px] block"
-                        >
-                          {t.name}
-                        </Link>
-                        <Link
-                          href={`/destinations/${t.slug}`}
+                          href={
+                            t.isPublished
+                              ? `/destinations/${t.slug}`
+                              : `/destinations/${t.slug}?preview=1`
+                          }
                           target="_blank"
                           className="inline-flex items-center gap-1 font-mono text-xs text-[#0f766e] hover:underline"
                         >
                           <span>/{t.slug}</span>
+                          {!t.isPublished && (
+                            <span className="text-[10px] text-amber-700 font-sans font-semibold">
+                              (preview)
+                            </span>
+                          )}
                           <ArrowUpRight className="h-3 w-3" />
                         </Link>
                       </div>
@@ -517,13 +590,24 @@ export default function AdminTripsClient({
                   </td>
                   <td className="py-3.5 pr-4">
                     <p className="text-[#0f1c2e] font-medium">
-                      {countryNameMap.get(t.country) ?? t.country}
+                      {t.primaryProvince
+                        ? t.primaryProvince.officialName
+                        : countryNameMap.get(t.country) ?? t.country}
                     </p>
                     <p className="text-xs text-[#475569]">
                       {t.region
                         ? regionNameMap.get(t.region) ?? t.region
                         : t.area}
                     </p>
+                    {(t.provinces ?? []).filter((p) => p.relationType !== "PRIMARY").length > 0 && (
+                      <p className="mt-0.5 text-[11px] font-semibold text-[#0f766e]">
+                        +{" "}
+                        {(t.provinces ?? [])
+                          .filter((p) => p.relationType !== "PRIMARY")
+                          .map((p) => p.province.shortLabel)
+                          .join(", ")}
+                      </p>
+                    )}
                   </td>
                   <td className="py-3.5 pr-4">
                     <div className="flex flex-wrap gap-1.5 max-w-[210px]">
@@ -553,23 +637,59 @@ export default function AdminTripsClient({
                     </span>
                   </td>
                   <td className="py-3.5 pr-4 font-semibold text-[#0f766e] tabular-nums whitespace-nowrap">
-                    {formatPriceUsd(t.price)}
+                    {t.priceConfirmed === false || t.price <= 0 ? (
+                      <span className="text-xs font-medium text-slate-500">
+                        Request a quote
+                      </span>
+                    ) : (
+                      formatPriceUsd(t.price)
+                    )}
                   </td>
                   <td className="py-3.5 pr-4">
-                    <button
-                      type="button"
-                      disabled={!canWrite || busyId === t.id}
-                      onClick={() =>
-                        handleQuickPatch(t.id, { isPublished: !t.isPublished })
-                      }
-                      className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold cursor-pointer disabled:opacity-60 ${
-                        t.isPublished
-                          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                          : "border-slate-200 bg-slate-100 text-slate-600"
-                      }`}
-                    >
-                      {t.isPublished ? "PUBLISHED" : "DRAFT"}
-                    </button>
+                    <div className="flex flex-col items-start gap-1">
+                      <button
+                        type="button"
+                        disabled={
+                          !canWrite ||
+                          busyId === t.id ||
+                          (!t.isPublished &&
+                            (t.sourceStatus === "CONFLICT_HOLD" ||
+                              t.sourceStatus === "RESEARCH_LEAD"))
+                        }
+                        title={
+                          t.sourceStatus === "CONFLICT_HOLD" ||
+                          t.sourceStatus === "RESEARCH_LEAD"
+                            ? "Safe Publish Lock: Resolve conflict/hold in Route Builder before publishing"
+                            : "Toggle public visibility"
+                        }
+                        onClick={() =>
+                          handleQuickPatch(t.id, { isPublished: !t.isPublished })
+                        }
+                        className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold cursor-pointer disabled:opacity-60 ${
+                          t.isPublished
+                            ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                            : "border-slate-200 bg-slate-100 text-slate-600"
+                        }`}
+                      >
+                        {t.isPublished ? "PUBLISHED" : t.workflowStage || "DRAFT"}
+                      </button>
+                      {t.sourceStatus && (
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                            t.sourceStatus === "CONFLICT_HOLD" ||
+                            t.sourceStatus === "RESEARCH_LEAD"
+                              ? "bg-rose-100 text-rose-800"
+                              : t.sourceStatus === "CLIENT_CONFIRMED"
+                              ? "bg-emerald-100 text-emerald-800"
+                              : t.sourceStatus === "SOURCE_SUPPORTED"
+                              ? "bg-sky-100 text-sky-800"
+                              : "bg-amber-100 text-amber-800"
+                          }`}
+                        >
+                          {t.sourceStatus.replace(/_/g, " ")}
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td className="py-3.5 pr-4">
                     <div className="flex flex-wrap items-center gap-1.5">

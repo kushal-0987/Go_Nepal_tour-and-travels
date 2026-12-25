@@ -76,7 +76,10 @@ async function queryTripFullBySlug(slug: string) {
         where: { status: { not: "CANCELLED" } },
         orderBy: { startDate: "asc" },
       },
-      faqs: { orderBy: { sortOrder: "asc" } },
+      faqs: {
+        where: { adminApproved: true },
+        orderBy: { sortOrder: "asc" },
+      },
       reviews: {
         where: { isPublished: true },
         orderBy: { createdAt: "desc" },
@@ -101,7 +104,7 @@ function serializeTrip(t: PrismaTripFull): TripDTO {
     categories: t.categories,
     region: t.region,
     area: cleanPublicField(t.area),
-    image: t.image,
+    image: t.imageVerified ? t.image : "/images/provinces/image-pending-verification.svg",
     gallery: t.gallery,
     mapImage: t.mapImage,
     videoUrl: t.videoUrl,
@@ -359,7 +362,10 @@ export async function getPublishedTrips(): Promise<TripDTO[]> {
           where: { status: { not: "CANCELLED" } },
           orderBy: { startDate: "asc" },
         },
-        faqs: { orderBy: { sortOrder: "asc" } },
+        faqs: {
+        where: { adminApproved: true },
+        orderBy: { sortOrder: "asc" },
+      },
         reviews: {
           where: { isPublished: true },
           orderBy: { createdAt: "desc" },
@@ -460,7 +466,10 @@ export async function getPublishedTripsByFilter(filter: {
           where: { status: { not: "CANCELLED" } },
           orderBy: { startDate: "asc" },
         },
-        faqs: { orderBy: { sortOrder: "asc" } },
+        faqs: {
+        where: { adminApproved: true },
+        orderBy: { sortOrder: "asc" },
+      },
         reviews: {
           where: { isPublished: true },
           orderBy: { createdAt: "desc" },
@@ -517,7 +526,10 @@ export async function getFeaturedTrips(): Promise<TripDTO[]> {
         where: { status: { not: "CANCELLED" } },
         orderBy: { startDate: "asc" },
       },
-      faqs: { orderBy: { sortOrder: "asc" } },
+      faqs: {
+        where: { adminApproved: true },
+        orderBy: { sortOrder: "asc" },
+      },
       reviews: {
         where: { isPublished: true },
         orderBy: { createdAt: "desc" },

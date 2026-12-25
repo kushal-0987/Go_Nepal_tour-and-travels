@@ -7,7 +7,7 @@ async function AdminTripsGate() {
   const auth = await requireAdmin({ permission: "trips:read" });
   const canWrite = hasAdminPermission(auth.admin.role, "trips:write");
 
-  const [trips, countries, categories, regions] = await Promise.all([
+  const [trips, countries, categories, regions, provinces] = await Promise.all([
     prisma.trip.findMany({
       orderBy: [
         { isFeatured: "desc" },
@@ -24,14 +24,30 @@ async function AdminTripsGate() {
         area: true,
         image: true,
         days: true,
+        durationNights: true,
         maxAltitude: true,
         difficulty: true,
         price: true,
+        priceConfirmed: true,
         groupMax: true,
         isPublished: true,
         isFeatured: true,
         isTopTrek: true,
         featuredOrder: true,
+        workflowStage: true,
+        sourceStatus: true,
+        catalogueCode: true,
+        packageType: true,
+        primaryProvince: {
+          select: { slug: true, shortLabel: true, officialName: true },
+        },
+        provinces: {
+          orderBy: { sortOrder: "asc" },
+          select: {
+            relationType: true,
+            province: { select: { slug: true, shortLabel: true } },
+          },
+        },
         updatedAt: true,
         _count: {
           select: {
@@ -40,6 +56,7 @@ async function AdminTripsGate() {
             bookings: true,
             faqs: true,
             reviews: true,
+            routeStops: true,
           },
         },
       },
@@ -68,6 +85,11 @@ async function AdminTripsGate() {
         isActive: true,
       },
     }),
+    prisma.province.findMany({
+      where: { isActive: true },
+      orderBy: { sortOrder: "asc" },
+      select: { id: true, slug: true, shortLabel: true, officialName: true },
+    }),
   ]);
 
   return (
@@ -88,6 +110,7 @@ async function AdminTripsGate() {
       countries={countries}
       categories={categories}
       regions={regions}
+      provinces={provinces}
     />
   );
 }
