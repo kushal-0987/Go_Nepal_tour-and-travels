@@ -60,6 +60,7 @@ interface SeedHotelInput {
     isPrimary?: boolean;
     provider: string;
     licence: string;
+    attribution?: string;
     verificationStatus: HotelMediaVerificationStatus;
   }[];
   rooms: {
@@ -989,6 +990,7 @@ async function main() {
             isPrimary: Boolean(img.isPrimary),
             provider: img.provider,
             licence: img.licence,
+            attribution: img.attribution ?? null,
             verificationStatus: img.verificationStatus,
             sortOrder: i,
           },
