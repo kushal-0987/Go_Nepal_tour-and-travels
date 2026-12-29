@@ -78,9 +78,10 @@ export default function AdminShell({
     permissions.includes("bookings:read") || permissions.includes("crm:read");
   const canWriteSeo = permissions.includes("seo:write");
   const [bookingAlertCount, setBookingAlertCount] = useState(0);
+  const [hotelAlertCount, setHotelAlertCount] = useState(0);
 
   useEffect(() => {
-    if (!canReadBookings) return;
+    if (!canReadBookings && !canReadTrips) return;
     let active = true;
 
     async function loadAlerts() {
@@ -90,9 +91,13 @@ export default function AdminShell({
         const data = (await res.json()) as {
           ok?: boolean;
           totalAlerts?: number;
+          hotelApprovalAlerts?: number;
         };
         if (active && typeof data.totalAlerts === "number") {
           setBookingAlertCount(data.totalAlerts);
+        }
+        if (active && typeof data.hotelApprovalAlerts === "number") {
+          setHotelAlertCount(data.hotelApprovalAlerts);
         }
       } catch {
         // Ignore transient polling errors
@@ -107,7 +112,7 @@ export default function AdminShell({
       window.clearInterval(timer);
       window.removeEventListener("admin:notifications-refresh", loadAlerts);
     };
-  }, [canReadBookings, pathname]);
+  }, [canReadBookings, canReadTrips, pathname]);
 
   const navGroups: NavGroup[] = [
     {
@@ -151,6 +156,12 @@ export default function AdminShell({
           href: "/admin/categories",
           label: "Categories",
           icon: Layers,
+          visible: canReadTrips,
+        },
+        {
+          href: "/admin/hotels",
+          label: "Hotels & Stays",
+          icon: Building2,
           visible: canReadTrips,
         },
         {
@@ -375,6 +386,14 @@ export default function AdminShell({
                                 className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-[#0b1726] animate-pulse"
                               />
                             )}
+                          {isMini &&
+                            item.href === "/admin/hotels" &&
+                            hotelAlertCount > 0 && (
+                              <span
+                                aria-label={`${hotelAlertCount} hotel item(s) awaiting approval`}
+                                className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-orange-500 ring-2 ring-[#0b1726] animate-pulse"
+                              />
+                            )}
                         </span>
                         {!isMini && (
                           <span className="truncate flex items-center gap-2">
@@ -393,6 +412,16 @@ export default function AdminShell({
                                 <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-extrabold text-rose-300">
                                   <span className="h-2 w-2 rounded-full bg-rose-500 animate-pulse" />
                                   {bookingAlertCount}
+                                </span>
+                              )}
+                            {item.href === "/admin/hotels" &&
+                              hotelAlertCount > 0 && (
+                                <span
+                                  title={`${hotelAlertCount} photo(s)/property item(s) need approval`}
+                                  className="inline-flex items-center gap-1 rounded-full bg-orange-500/25 px-1.5 py-0.5 text-[10px] font-extrabold text-orange-300 border border-orange-400/40"
+                                >
+                                  <span className="h-2 w-2 rounded-full bg-orange-400 animate-pulse" />
+                                  {hotelAlertCount}
                                 </span>
                               )}
                           </span>

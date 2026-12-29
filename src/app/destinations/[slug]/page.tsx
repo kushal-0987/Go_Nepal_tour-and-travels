@@ -20,6 +20,9 @@ import TripFaqAccordionClient from "@/frontend/components/public/TripFaqAccordio
 import TripItineraryAccordionClient from "@/frontend/components/public/TripItineraryAccordionClient";
 import TripScrollRailClient from "@/frontend/components/public/TripScrollRailClient";
 import TripRouteStopsMapClient from "@/frontend/components/public/TripRouteStopsMapClient";
+import DestinationLocationCard from "@/frontend/components/public/DestinationLocationCard";
+import TripAccommodationOptions from "@/frontend/components/public/TripAccommodationOptions";
+import { getTripAccommodationStops } from "@/backend/lib/hotels/queries";
 
 export const instant = false;
 
@@ -154,6 +157,8 @@ export default async function TripDetailPage({
   const extras = isAdminPreview
     ? await getAdminPreviewTripProvinceExtras(slug)
     : await getPublishedTripProvinceExtras(slug);
+
+  const accommodationStops = await getTripAccommodationStops(slug);
 
   const showPrice =
     extras ? extras.priceConfirmed && trip.price > 0 : trip.price > 0;
@@ -554,6 +559,16 @@ export default async function TripDetailPage({
             </section>
           )}
 
+          {/* Where This Destination Is Located (Per-stop geography card) */}
+          <DestinationLocationCard
+            tripName={trip.name}
+            fallbackCountry={trip.country}
+            fallbackArea={trip.area}
+            startPoint={trip.start}
+            endPoint={trip.end}
+            stops={extras?.routeStops ?? []}
+          />
+
           {/* Ordered Route Stops & Coordinate Pin Map */}
           {extras && (extras.routeStops.length > 0 || extras.routeSummary) && (
             <TripRouteStopsMapClient
@@ -852,6 +867,15 @@ export default async function TripDetailPage({
               }
               itinerary={trip.itinerary}
               fallbackGallery={trip.gallery}
+            />
+          )}
+
+          {/* Accommodation Options (exact-locality verified hotels along stops) */}
+          {accommodationStops.length > 0 && (
+            <TripAccommodationOptions
+              tripSlug={trip.slug}
+              tripName={trip.name}
+              stops={accommodationStops}
             />
           )}
 
