@@ -39,6 +39,12 @@ export default function PublicSubpageShell({
               Destinations
             </Link>
             <Link
+              href="/hotels"
+              className="whitespace-nowrap hover:text-[#0f766e] transition-colors"
+            >
+              Hotels
+            </Link>
+            <Link
               href="/vehicle-rental"
               className="whitespace-nowrap hover:text-[#0f766e] transition-colors"
             >
@@ -69,7 +75,7 @@ export default function PublicSubpageShell({
               href="/destinations"
               className="whitespace-nowrap rounded-full bg-[#0f766e] hover:bg-[#115e59] px-5 py-2 text-xs font-bold uppercase tracking-wider text-white shadow-sm transition-colors"
             >
-              Explore Treks
+              Tours &amp; Treks
             </Link>
           </div>
         </div>
@@ -99,6 +105,9 @@ export default function PublicSubpageShell({
             </Link>
             <Link href="/destinations" className="hover:text-[#0f766e]">
               All Packages
+            </Link>
+            <Link href="/hotels" className="hover:text-[#0f766e]">
+              Hotels &amp; Stays
             </Link>
             <Link href="/vehicle-rental" className="hover:text-[#0f766e]">
               Vehicle Rental
