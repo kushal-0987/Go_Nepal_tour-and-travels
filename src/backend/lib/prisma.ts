@@ -1,6 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 
-const PRISMA_SCHEMA_VERSION = "2026-12-22-v4";
+const PRISMA_SCHEMA_VERSION = "2026-12-28-v5-hotels";
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;

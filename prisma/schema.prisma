@@ -308,7 +308,11 @@ model Trip {
   primaryProvince Province?            @relation("PrimaryProvinceTrips", fields: [primaryProvinceId], references: [id], onDelete: SetNull)
   featuredInProvs Province[]           @relation("ProvinceFeaturedTrip")
   provinces       TripProvince[]
+  collectionLinks TripCollection[]
   routeStops      TripRouteStop[]
+  hotelStops      TripHotelStop[]
+  hotelEnquiries  HotelEnquiry[]
+  hotelBookings   HotelBooking[]
   evidenceLinks   TripSourceEvidence[]
   auditLogs       PackageAuditLog[]
 
@@ -580,6 +584,7 @@ model Customer {
   updatedAt           DateTime  @updatedAt
 
   bookings           Booking[]
+  hotelBookings      HotelBooking[]
   inquiries          Inquiry[]
   activities         LeadActivity[]
   sessions           CustomerSession[]
@@ -1124,14 +1129,22 @@ model TripRouteStop {
   latitude      Float?
   longitude     Float?
   elevationM    Int?
-  segmentMode   RouteSegmentMode @default(ROAD)
-  isStart       Boolean          @default(false)
+  segmentMode        RouteSegmentMode @default(ROAD)
+  country            String?
+  adminRegion        String?
+  prefectureDistrict String?
+  locality           String?
+  accessHub          String?
+  destinationRole    String?
+  isOptional         Boolean          @default(false)
+  isStart            Boolean          @default(false)
   isEnd         Boolean          @default(false)
   isOvernight   Boolean          @default(false)
   stayNote      String?
 
   trip        Trip                 @relation(fields: [tripId], references: [id], onDelete: Cascade)
   destination ProvinceDestination? @relation(fields: [destinationId], references: [id], onDelete: SetNull)
+  hotelStops  TripHotelStop[]
 
   @@unique([tripId, stopOrder])
   @@index([tripId])
@@ -1184,4 +1197,331 @@ model PackageAuditLog {
   trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
 
   @@index([tripId, createdAt])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// DESTINATION COLLECTIONS (Nepal, India, Tibet, Kailash)
+// ─────────────────────────────────────────────────────────────────────────────
+
+model DestinationCollection {
+  id                     String   @id @default(cuid())
+  slug                   String   @unique
+  title                  String
+  shortLabel             String
+  description            String   @db.Text
+  heroHeading            String
+  heroIntro              String   @db.Text
+  heroImage              String
+  navImage               String
+  imageRelevanceVerified Boolean  @default(true)
+  imageSourceVerified    Boolean  @default(false)
+  imageLicenseVerified   Boolean  @default(false)
+  imageAttribution       String?  @db.Text
+  metaTitle              String?
+  metaDescription        String?  @db.Text
+  travelRequirementsNote String?  @db.Text
+  highlights             String[] @default([])
+  faqs                   Json     @default("[]")
+  featuredInNav          Boolean  @default(true)
+  sortOrder              Int      @default(0)
+  isActive               Boolean  @default(true)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  tripLinks TripCollection[]
+
+  @@index([isActive, featuredInNav, sortOrder])
+}
+
+model TripCollection {
+  id           String   @id @default(cuid())
+  tripId       String
+  collectionId String
+  isPrimary    Boolean  @default(false)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  trip       Trip                  @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  collection DestinationCollection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+
+  @@unique([tripId, collectionId])
+  @@index([collectionId, sortOrder])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// HOTELS & STAYS ECOSYSTEM (Additive — Reuses Trip, TripRouteStop, Customer)
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum HotelVerificationStatus {
+  VERIFIED
+  SOURCE_SUPPORTED
+  PENDING_VERIFICATION
+  CONFLICT
+  INACTIVE
+}
+
+enum HotelPublicationStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  PUBLISHED
+  ARCHIVED
+}
+
+enum HotelPriceStatus {
+  LIVE_RATE
+  PUBLISHED_REFERENCE_RATE
+  REQUEST_QUOTE
+}
+
+enum HotelMediaVerificationStatus {
+  VERIFIED
+  PENDING
+  REJECTED
+}
+
+model HotelProperty {
+  id                        String                  @id @default(cuid())
+  slug                      String                  @unique
+  name                      String
+  description               String                  @db.Text
+  officialWebsite           String?
+  email                     String?
+  phone                     String?
+  propertyType              String                  @default("Hotel")
+  internalCategory          String                  @default("Comfort")
+  officialStarRating        Int?
+  classificationAuthority   String?
+  classificationCertificate String?
+  facilities                String[]                @default([])
+  checkInTime               String?
+  checkOutTime              String?
+  cancellationSummary       String?                 @db.Text
+  seasonalClosureNote       String?
+  nearbyLandmarks           String[]                @default([])
+  guestRating               Float?
+  reviewCount               Int?
+  reviewSource              String?
+  priceStatus               HotelPriceStatus        @default(REQUEST_QUOTE)
+  startingRateAmount        Int?
+  startingRateCurrency      String?
+  verificationStatus        HotelVerificationStatus @default(PENDING_VERIFICATION)
+  publicationStatus         HotelPublicationStatus  @default(DRAFT)
+  isFeatured                Boolean                 @default(false)
+  sortOrder                 Int                     @default(0)
+  lastVerifiedAt            DateTime?
+  verifiedBy                String?
+  conflictNotes             String?                 @db.Text
+  metaTitle                 String?
+  metaDescription           String?                 @db.Text
+  createdAt                 DateTime                @default(now())
+  updatedAt                 DateTime                @updatedAt
+
+  location       HotelLocation?
+  roomTypes      HotelRoomType[]
+  media          HotelMediaAsset[]
+  sources        HotelSourceEvidence[]
+  tripHotelStops TripHotelStop[]
+  enquiries      HotelEnquiry[]
+  bookings       HotelBooking[]
+
+  @@index([publicationStatus, verificationStatus])
+  @@index([isFeatured, sortOrder])
+}
+
+model HotelLocation {
+  id           String  @id @default(cuid())
+  hotelId      String  @unique
+  countrySlug  String
+  country      String
+  province     String?
+  district     String?
+  municipality String?
+  localitySlug String
+  locality     String
+  address      String?
+  latitude     Float?
+  longitude    Float?
+
+  hotel HotelProperty @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+
+  @@index([countrySlug, localitySlug])
+}
+
+model HotelRoomType {
+  id             String   @id @default(cuid())
+  hotelId        String
+  name           String
+  description    String?  @db.Text
+  roomSize       String?
+  bedType        String?
+  maxAdults      Int      @default(2)
+  maxChildren    Int      @default(0)
+  bathroomType   String?
+  roomView       String?
+  roomFacilities String[] @default([])
+  active         Boolean  @default(true)
+  sortOrder      Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  hotel     HotelProperty     @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  ratePlans HotelRatePlan[]
+  media     HotelMediaAsset[]
+  bookings  HotelBooking[]
+
+  @@index([hotelId, active])
+}
+
+model HotelRatePlan {
+  id                 String           @id @default(cuid())
+  roomTypeId         String
+  name               String
+  currency           String           @default("USD")
+  basePrice          Int?
+  priceStatus        HotelPriceStatus @default(REQUEST_QUOTE)
+  taxIncluded        Boolean          @default(false)
+  breakfastIncluded  Boolean          @default(false)
+  mealPlan           String?
+  cancellationPolicy String?          @db.Text
+  validFrom          DateTime?
+  validUntil         DateTime?
+  source             String?
+  retrievedAt        DateTime?
+  active             Boolean          @default(true)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  roomType HotelRoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
+
+  @@index([roomTypeId, active])
+}
+
+model HotelMediaAsset {
+  id                 String                       @id @default(cuid())
+  hotelId            String
+  roomTypeId         String?
+  imageUrl           String
+  sourceUrl          String?
+  provider           String?
+  licence            String?
+  attribution        String?
+  altText            String
+  category           String                       @default("exterior")
+  verificationStatus HotelMediaVerificationStatus @default(PENDING)
+  isPrimary          Boolean                      @default(false)
+  sortOrder          Int                          @default(0)
+  createdAt          DateTime                     @default(now())
+
+  hotel    HotelProperty  @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  roomType HotelRoomType? @relation(fields: [roomTypeId], references: [id], onDelete: SetNull)
+
+  @@index([hotelId, isPrimary, sortOrder])
+}
+
+model HotelSourceEvidence {
+  id         String                  @id @default(cuid())
+  hotelId    String
+  sourceName String
+  sourceUrl  String
+  claim      String
+  sourceType String                  @default("official")
+  confidence HotelVerificationStatus @default(SOURCE_SUPPORTED)
+  verifiedAt DateTime?
+  verifiedBy String?
+  createdAt  DateTime                @default(now())
+
+  hotel HotelProperty @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+
+  @@index([hotelId])
+}
+
+model HotelProvider {
+  id           String   @id @default(cuid())
+  code         String   @unique
+  name         String
+  docsUrl      String
+  isConnected  Boolean  @default(false)
+  isActive     Boolean  @default(false)
+  statusNote   String?  @db.Text
+  capabilities String[] @default([])
+  updatedAt    DateTime @updatedAt
+}
+
+model TripHotelStop {
+  id                 String                  @id @default(cuid())
+  tripId             String
+  routeStopId        String
+  hotelId            String
+  matchType          String                  @default("EXACT_LOCALITY")
+  distanceKm         Float?
+  recommended        Boolean                 @default(false)
+  overnightRelevant  Boolean                 @default(true)
+  verificationStatus HotelVerificationStatus @default(SOURCE_SUPPORTED)
+  adminApproved      Boolean                 @default(true)
+  sortOrder          Int                     @default(0)
+  createdAt          DateTime                @default(now())
+
+  trip      Trip          @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  routeStop TripRouteStop @relation(fields: [routeStopId], references: [id], onDelete: Cascade)
+  hotel     HotelProperty @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+
+  @@unique([routeStopId, hotelId])
+  @@index([tripId, routeStopId])
+  @@index([hotelId])
+}
+
+model HotelEnquiry {
+  id           String    @id @default(cuid())
+  reference    String    @unique
+  customerName String
+  email        String
+  phone        String?
+  hotelId      String?
+  tripId       String?
+  checkIn      DateTime?
+  checkOut     DateTime?
+  adults       Int       @default(2)
+  children     Int       @default(0)
+  rooms        Int       @default(1)
+  categoryPref String?
+  message      String    @db.Text
+  status       String    @default("NEW")
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  hotel HotelProperty? @relation(fields: [hotelId], references: [id], onDelete: SetNull)
+  trip  Trip?          @relation(fields: [tripId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([hotelId])
+}
+
+model HotelBooking {
+  id                String        @id @default(cuid())
+  reference         String        @unique
+  customerId        String?
+  hotelId           String
+  roomTypeId        String?
+  tripId            String?
+  checkIn           DateTime
+  checkOut          DateTime
+  adults            Int           @default(2)
+  children          Int           @default(0)
+  rooms             Int           @default(1)
+  currency          String        @default("USD")
+  totalPrice        Int?
+  supplierReference String?
+  bookingStatus     BookingStatus @default(PENDING)
+  paymentStatus     PaymentStatus @default(UNPAID)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  customer Customer?      @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  hotel    HotelProperty  @relation(fields: [hotelId], references: [id], onDelete: Restrict)
+  roomType HotelRoomType? @relation(fields: [roomTypeId], references: [id], onDelete: SetNull)
+  trip     Trip?          @relation(fields: [tripId], references: [id], onDelete: SetNull)
+
+  @@index([hotelId, bookingStatus])
+  @@index([customerId])
 }

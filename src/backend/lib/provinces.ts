@@ -105,6 +105,13 @@ export interface TripRouteStopDTO {
   longitude: number | null;
   elevationM: number | null;
   segmentMode: "ROAD" | "TREK" | "FLIGHT" | "CABLE_CAR" | "BOAT";
+  country?: string | null;
+  adminRegion?: string | null;
+  prefectureDistrict?: string | null;
+  locality?: string | null;
+  accessHub?: string | null;
+  destinationRole?: string | null;
+  isOptional?: boolean;
   isStart: boolean;
   isEnd: boolean;
   isOvernight: boolean;
@@ -583,6 +590,13 @@ async function queryTripProvinceExtras(
       longitude: s.longitude,
       elevationM: s.elevationM,
       segmentMode: s.segmentMode,
+      country: s.country,
+      adminRegion: s.adminRegion,
+      prefectureDistrict: s.prefectureDistrict,
+      locality: s.locality,
+      accessHub: s.accessHub,
+      destinationRole: s.destinationRole,
+      isOptional: s.isOptional,
       isStart: s.isStart,
       isEnd: s.isEnd,
       isOvernight: s.isOvernight,

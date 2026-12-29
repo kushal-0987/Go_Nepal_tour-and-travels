@@ -7,9 +7,9 @@ import TripCompareClient from "@/frontend/components/public/TripCompareClient";
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "Compare Nepal Treks & Expeditions | Go Nepal Expedition",
+  title: "Compare Tours & Treks | Go Nepal",
   description:
-    "Compare up to 4 Himalayan trekking routes, expeditions, and tours side-by-side across price, daily cost, altitude, acclimatization pace, and seasons.",
+    "Compare popular tours, pilgrimages, wildlife safaris, and Himalayan trekking routes side-by-side across duration, altitude, daily cost, pacing, and best seasons.",
 };
 
 export default async function ComparePage({

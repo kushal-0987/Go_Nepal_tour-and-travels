@@ -44,7 +44,34 @@ function difficultyLevel(diff: string): number {
   return 4;
 }
 
-const POPULAR_MATCHUPS: {
+const POPULAR_TOUR_MATCHUPS: {
+  title: string;
+  subtitle: string;
+  slugs: string[];
+}[] = [
+  {
+    title: "Kathmandu Heritage vs. Pokhara & Sarangkot",
+    subtitle: "UNESCO valley temples vs. Phewa Lake & Annapurna sunrise",
+    slugs: ["kathmandu-valley-heritage-tour", "pokhara-sarangkot-tour"],
+  },
+  {
+    title: "Chitwan Jungle Safari vs. Bardiya Tiger Safari",
+    subtitle: "Accessible Terai grasslands vs. wild western tiger reserve",
+    slugs: ["chitwan-jungle-safari", "bardia-wildlife-safari"],
+  },
+  {
+    title: "Lumbini Pilgrimage vs. Janakpur Mithila Tour",
+    subtitle: "UNESCO birthplace of Buddha vs. Janaki Mandir heritage",
+    slugs: ["lumbini-buddhist-circuit-tour", "janakpur-mithila-heritage-pilgrimage"],
+  },
+  {
+    title: "Muktinath Overland vs. Nepal Heritage & Lakes",
+    subtitle: "High Mustang pilgrimage vs. classic Kathmandu–Pokhara–Chitwan",
+    slugs: ["muktinath-via-jomsom-overland-tour", "nepal-heritage-and-wildlife-tour"],
+  },
+];
+
+const POPULAR_TREK_MATCHUPS: {
   title: string;
   subtitle: string;
   slugs: string[];
@@ -71,6 +98,19 @@ const POPULAR_MATCHUPS: {
   },
 ];
 
+function isTourLike(trip: ComparableTripDTO): boolean {
+  const n = trip.name.toLowerCase();
+  return (
+    !/\btrek\b|\bexpedition\b|\bpeak climbing\b/.test(n) &&
+    (n.includes("tour") ||
+      n.includes("safari") ||
+      n.includes("pilgrimage") ||
+      n.includes("heritage") ||
+      n.includes("yatra") ||
+      trip.maxAltitude < 3800)
+  );
+}
+
 export default function TripCompareClient({
   trips,
   initialSlugs,
@@ -83,8 +123,9 @@ export default function TripCompareClient({
       trips.some((t) => t.slug === s)
     );
     if (valid.length > 0) return valid.slice(0, 4);
+    // Balanced default sample: 1 Popular Tour + 1 Popular Trek
     const fallback = [
-      "everest-base-camp-trek",
+      "pokhara-sarangkot-tour",
       "annapurna-base-camp-trek",
     ].filter((s) => trips.some((t) => t.slug === s));
     return fallback.length > 0
@@ -141,6 +182,10 @@ export default function TripCompareClient({
       const regOk =
         regionFilter === "all"
           ? true
+          : regionFilter === "tours"
+          ? isTourLike(t)
+          : regionFilter === "treks"
+          ? !isTourLike(t)
           : regionFilter === "other"
           ? !["everest", "annapurna", "langtang", "restricted"].includes(
               (t.region || "").toLowerCase()
@@ -194,14 +239,15 @@ export default function TripCompareClient({
         <div className="mx-auto max-w-[1320px] px-6 flex flex-wrap items-end justify-between gap-6">
           <div className="space-y-2.5 max-w-2xl">
             <span className="inline-flex items-center gap-2 rounded-full bg-[#0f766e]/25 border border-[#5eead4]/30 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-[#5eead4]">
-              Side-by-Side Trip Comparator
+              Side-by-Side Tours &amp; Treks Comparator
             </span>
             <h1 className="font-serif text-3xl sm:text-5xl font-bold leading-tight">
-              Compare Nepal Treks &amp; Expeditions
+              Compare Tours &amp; Treks Side-by-Side
             </h1>
             <p className="text-sm text-slate-300">
-              Compare up to 4 routes side-by-side across tariff, daily cost,
-              acclimatization pace, max elevation, seasons, and lodge comfort.
+              Compare up to 4 cultural tours, pilgrimages, wildlife safaris, and
+              Himalayan trekking routes across duration, cost, elevation, pace,
+              and best travel seasons.
             </p>
           </div>
 
@@ -228,61 +274,129 @@ export default function TripCompareClient({
         </div>
       </section>
 
-      {/* Popular Matchups */}
-      <section className="mx-auto max-w-[1320px] px-6 pt-12">
-        <div className="text-center max-w-xl mx-auto mb-7 space-y-2">
-          <span className="inline-block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0f766e]">
-            Head-to-Head Selections
-          </span>
-          <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[#0f1c2e] leading-tight">
-            Quick Popular Matchups
-          </h2>
-          <p className="text-sm text-slate-600">
-            Load a curated head-to-head comparison in one click.
-          </p>
+      {/* Popular Comparisons: Tours FIRST, then Treks */}
+      <section className="mx-auto max-w-[1320px] px-6 pt-12 space-y-10">
+        {/* 1. Popular Tour Comparisons */}
+        <div>
+          <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
+            <div>
+              <span className="inline-block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0f766e]">
+                Tours &amp; Pilgrimage Matchups
+              </span>
+              <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#0f1c2e] leading-tight">
+                Popular Tour Comparisons
+              </h2>
+            </div>
+            <p className="text-xs text-slate-500">
+              Click any pair to load it into the comparison table below.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-slate-200/80 rounded-2xl bg-white shadow-sm overflow-hidden">
+            {POPULAR_TOUR_MATCHUPS.map((m) => {
+              const leftTrip = trips.find((t) => t.slug === m.slugs[0]);
+              const rightTrip = trips.find((t) => t.slug === m.slugs[1]);
+              const isActive =
+                selectedSlugs.length === m.slugs.length &&
+                m.slugs.every((s) => selectedSlugs.includes(s));
+
+              return (
+                <button
+                  key={m.title}
+                  type="button"
+                  onClick={() => applyMatchup(m.slugs)}
+                  className={`group flex flex-col text-left p-5 transition-colors cursor-pointer ${
+                    isActive
+                      ? "bg-[#eef7f6]"
+                      : "bg-white hover:bg-[#f7fbfa]"
+                  }`}
+                >
+                  <div className="relative grid grid-cols-2 gap-1 h-[96px] w-full overflow-hidden rounded-xl mb-4 bg-slate-100">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={leftTrip?.image || "/assets/tour-ktm-valley-heritage.jpg"}
+                      alt={leftTrip?.name || "Tour 1"}
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      loading="lazy"
+                    />
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={rightTrip?.image || "/assets/pokhara-phewa-upright.jpg"}
+                      alt={rightTrip?.name || "Tour 2"}
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      loading="lazy"
+                    />
+                    <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full bg-[#0f1c2e] text-[10px] font-black tracking-wide text-[#5eead4] shadow-md ring-2 ring-white">
+                      VS
+                    </span>
+                  </div>
+                  <strong className="block text-[15px] font-bold text-[#0f1c2e] leading-snug group-hover:text-[#0f766e] transition-colors">
+                    {m.title}
+                  </strong>
+                  <span className="block text-xs text-slate-500 mt-1">
+                    {m.subtitle}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-slate-200/80 rounded-2xl bg-white shadow-sm overflow-hidden">
-          {POPULAR_MATCHUPS.map((m) => {
-            const leftTrip = trips.find((t) => t.slug === m.slugs[0]);
-            const rightTrip = trips.find((t) => t.slug === m.slugs[1]);
-            const isActive =
-              selectedSlugs.length === m.slugs.length &&
-              m.slugs.every((s) => selectedSlugs.includes(s));
+        {/* 2. Popular Trek Comparisons */}
+        <div>
+          <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
+            <div>
+              <span className="inline-block text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0f766e]">
+                Himalayan Trail Matchups
+              </span>
+              <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#0f1c2e] leading-tight">
+                Popular Trek Comparisons
+              </h2>
+            </div>
+            <p className="text-xs text-slate-500">
+              Side-by-side elevation, duration, and difficulty comparison.
+            </p>
+          </div>
 
-            return (
-              <button
-                key={m.title}
-                type="button"
-                onClick={() => applyMatchup(m.slugs)}
-                className={`group flex flex-col text-left p-5 transition-colors cursor-pointer ${
-                  isActive
-                    ? "bg-[#eef7f6]"
-                    : "bg-white hover:bg-[#f7fbfa]"
-                }`}
-              >
-                {/* Split Side-by-Side Thumbnails with VS */}
-                <div className="relative grid grid-cols-2 gap-1 h-[96px] w-full overflow-hidden rounded-xl mb-4 bg-slate-100">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={leftTrip?.image || "/assets/everest_ebc.jpg"}
-                    alt={leftTrip?.name || "Trip 1"}
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    loading="lazy"
-                  />
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={rightTrip?.image || "/assets/annapurna_abc.jpg"}
-                    alt={rightTrip?.name || "Trip 2"}
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    loading="lazy"
-                  />
-                  <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full bg-[#0f1c2e] text-[10px] font-black tracking-wide text-[#5eead4] shadow-md ring-2 ring-white">
-                    VS
-                  </span>
-                </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-slate-200/80 rounded-2xl bg-white shadow-sm overflow-hidden">
+            {POPULAR_TREK_MATCHUPS.map((m) => {
+              const leftTrip = trips.find((t) => t.slug === m.slugs[0]);
+              const rightTrip = trips.find((t) => t.slug === m.slugs[1]);
+              const isActive =
+                selectedSlugs.length === m.slugs.length &&
+                m.slugs.every((s) => selectedSlugs.includes(s));
 
-                <strong className="block text-[15px] font-bold text-[#0f1c2e] leading-snug group-hover:text-[#0f766e] transition-colors">
+              return (
+                <button
+                  key={m.title}
+                  type="button"
+                  onClick={() => applyMatchup(m.slugs)}
+                  className={`group flex flex-col text-left p-5 transition-colors cursor-pointer ${
+                    isActive
+                      ? "bg-[#eef7f6]"
+                      : "bg-white hover:bg-[#f7fbfa]"
+                  }`}
+                >
+                  <div className="relative grid grid-cols-2 gap-1 h-[96px] w-full overflow-hidden rounded-xl mb-4 bg-slate-100">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={leftTrip?.image || "/assets/everest_ebc.jpg"}
+                      alt={leftTrip?.name || "Trek 1"}
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      loading="lazy"
+                    />
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={rightTrip?.image || "/assets/annapurna_abc.jpg"}
+                      alt={rightTrip?.name || "Trek 2"}
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      loading="lazy"
+                    />
+                    <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full bg-[#0f1c2e] text-[10px] font-black tracking-wide text-[#5eead4] shadow-md ring-2 ring-white">
+                      VS
+                    </span>
+                  </div>
+                  <strong className="block text-[15px] font-bold text-[#0f1c2e] leading-snug group-hover:text-[#0f766e] transition-colors">
                   {m.title}
                 </strong>
                 <span className="block text-xs text-slate-500 mt-1.5 leading-relaxed flex-1">
@@ -300,14 +414,15 @@ export default function TripCompareClient({
               </button>
             );
           })}
+          </div>
         </div>
 
-        <div className="text-center mt-5">
+        <div className="text-center mt-2">
           <Link
             href="/destinations"
             className="text-xs font-bold text-[#0f766e] hover:underline"
           >
-            Browse Full Expedition Catalog &rarr;
+            Browse All Tours &amp; Treks &rarr;
           </Link>
         </div>
       </section>
@@ -734,7 +849,7 @@ export default function TripCompareClient({
           <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
             <div>
               <h2 className="text-xl font-bold text-[#0f1c2e]">
-                Add Expeditions to Compare
+                Add Tours or Treks to Compare
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
                 Pick up to 4 routes ({selectedSlugs.length}/4 currently
@@ -746,19 +861,20 @@ export default function TripCompareClient({
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search treks by name, region, or difficulty..."
+              placeholder="Search tours or treks by name, region, or difficulty..."
               className="w-full sm:w-72 rounded-full border border-slate-200 px-4 py-2 text-xs text-[#0f1c2e] outline-none focus:border-[#0f766e]"
             />
           </div>
 
           <div className="flex flex-wrap gap-2 mb-5">
             {[
-              { id: "all", label: "All Regions" },
+              { id: "all", label: "All Packages" },
+              { id: "tours", label: "Tours & Safaris" },
+              { id: "treks", label: "Treks & Climbs" },
               { id: "everest", label: "Everest Region" },
               { id: "annapurna", label: "Annapurna Region" },
               { id: "langtang", label: "Langtang Region" },
               { id: "restricted", label: "Manaslu & Restricted" },
-              { id: "other", label: "Tours & Beyond" },
             ].map((tab) => (
               <button
                 key={tab.id}
