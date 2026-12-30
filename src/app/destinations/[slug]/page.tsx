@@ -48,10 +48,11 @@ function resolveHdTripHero(trip: {
   image?: string | null;
   categories?: string[];
 }): string {
-  // Always honor destination-specific verified province photography first
+  // Always honor destination-specific verified province or tour photography first
   if (
     trip.image &&
     (trip.image.startsWith("/images/provinces/") ||
+      trip.image.startsWith("/images/tours/") ||
       trip.image.startsWith("/assets/")) &&
     !trip.image.includes("trip-detail-hero-bg")
   ) {
