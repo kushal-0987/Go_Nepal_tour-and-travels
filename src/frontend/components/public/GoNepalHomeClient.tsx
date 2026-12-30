@@ -12,6 +12,7 @@ import type {
 import type { ProvinceDiscoveryItemDTO } from "@/backend/lib/provinces";
 import type { PopularDiscoveryPayload } from "@/backend/lib/popular";
 import type { HotelNavCountry } from "@/backend/lib/hotels/queries";
+import LanguageSwitcher from "@/frontend/components/public/LanguageSwitcher";
 import type { CollectionNavItemDTO } from "@/backend/lib/collections";
 import ExploreByProvincePanel from "@/frontend/components/public/ExploreByProvincePanel";
 import ProvinceStepExplorer from "@/frontend/components/public/ProvinceStepExplorer";
@@ -2814,6 +2815,7 @@ export default function GoNepalHomeClient({
         </nav>
 
         <div className="nav-right-actions">
+          <LanguageSwitcher variant="glass" compact />
           <button
             type="button"
             className="nav-mobile-icon-btn"
@@ -2856,12 +2858,9 @@ export default function GoNepalHomeClient({
           </Link>
 
           <a
-            href={`tel:${(settings.contactPhone || "+97714700000").replace(
-              /[^+\d]/g,
-              ""
-            )}`}
+            href="tel:+9779823456678"
             className="nav-mobile-icon-btn"
-            aria-label="Call Go Nepal Expedition"
+            aria-label="Call +977 9823456678"
           >
             <svg
               width="16"
@@ -5161,15 +5160,12 @@ export default function GoNepalHomeClient({
                   <li>
                     <Link href="/guides">Travel Guides</Link>
                   </li>
-                  <li>
-                    <Link href="/admin">Admin Portal</Link>
-                  </li>
                 </ul>
               </div>
 
               <div className="footer-socials">
                 <a
-                  href={`mailto:${settings.contactEmail || "info@gonepalexpedition.com"}`}
+                  href={`mailto:${settings.contactEmail || "info@gonepaltravels.com"}`}
                   className="footer-social-btn"
                   aria-label="Email Go Nepal Expedition"
                 >
@@ -5178,7 +5174,9 @@ export default function GoNepalHomeClient({
                   </svg>
                 </a>
                 <a
-                  href={settings.facebookUrl || "#top"}
+                  href={settings.facebookUrl || "https://www.facebook.com/GoNepalTravel"}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="footer-social-btn"
                   aria-label="Facebook"
                 >
@@ -5187,7 +5185,9 @@ export default function GoNepalHomeClient({
                   </svg>
                 </a>
                 <a
-                  href={settings.instagramUrl || "#top"}
+                  href={settings.instagramUrl || "https://www.instagram.com/go_nepal_travel"}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="footer-social-btn"
                   aria-label="Instagram"
                 >
@@ -5209,32 +5209,37 @@ export default function GoNepalHomeClient({
               </div>
 
               <div className="footer-contact-col">
-                <h4>GoNepal.com</h4>
+                <h4>GoNepal Tours and Travel Pvt. Ltd.</h4>
                 <div className="footer-contact-row">
-                  <span>Thamel Marg, Ward 26</span>
+                  <span>{settings.officeAddress || "Shainen Marge, Bobe Planning, Bhaktapur, Nepal"}</span>
                   <svg viewBox="0 0 24 24" fill="currentColor">
                     <path d="M21 3L3 10.53v.98l6.84 2.65L12.48 21h.98L21 3z" />
                   </svg>
                 </div>
                 <div className="footer-contact-row">
-                  <span>{settings.officeAddress || "44600, Kathmandu, Nepal"}</span>
-                  <svg viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M21 3L3 10.53v.98l6.84 2.65L12.48 21h.98L21 3z" />
-                  </svg>
-                </div>
-                <div className="footer-contact-row">
-                  <a href={`tel:${settings.contactPhone || "+97714701245"}`}>
-                    tel.: {settings.contactPhone || "+977 1-4701245"}
+                  <a href="https://wa.me/9779823456678" target="_blank" rel="noopener noreferrer">
+                    WhatsApp / Call: {settings.contactPhone || "+977 9823456678"}
                   </a>
                   <svg viewBox="0 0 24 24" fill="currentColor">
                     <path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.25 1.01l-2.2 2.2z" />
                   </svg>
                 </div>
                 <div className="footer-contact-row">
+                  <span>
+                    Alt:{" "}
+                    <a href="tel:+9779851138342">+977 9851138342</a>
+                    {" · "}
+                    <a href="tel:+9779706258885">+977 9706258885</a>
+                  </span>
+                  <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.25 1.01l-2.2 2.2z" />
+                  </svg>
+                </div>
+                <div className="footer-contact-row">
                   <a
-                    href={`mailto:${settings.contactEmail || "info@gonepalexpedition.com"}`}
+                    href={`mailto:${settings.contactEmail || "info@gonepaltravels.com"}`}
                   >
-                    email: {settings.contactEmail || "info@gonepalexpedition.com"}
+                    email: {settings.contactEmail || "info@gonepaltravels.com"}
                   </a>
                   <svg viewBox="0 0 24 24" fill="currentColor">
                     <path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z" />
