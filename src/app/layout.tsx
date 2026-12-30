@@ -4,6 +4,8 @@ import "@/frontend/styles/globals.css";
 import { getSiteSettings } from "@/backend/lib/data";
 import { getSiteUrl } from "@/backend/lib/seo";
 import { GoogleAnalytics } from "@/frontend/components/analytics/GoogleAnalytics";
+import GoogleTranslateMount from "@/frontend/components/public/GoogleTranslateMount";
+import WhatsAppFloatButton from "@/frontend/components/public/WhatsAppFloatButton";
 
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSiteSettings();
@@ -42,7 +44,7 @@ export default async function RootLayout({
           crossOrigin="anonymous"
         />
         <link
-          href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700&family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
           rel="stylesheet"
         />
       </head>
@@ -51,7 +53,9 @@ export default async function RootLayout({
           gaMeasurementId={settings.gaMeasurementId}
           gtmContainerId={settings.gtmContainerId}
         />
+        <GoogleTranslateMount />
         {children}
+        <WhatsAppFloatButton phone={settings.whatsappNumber || "9779823456678"} />
       </body>
     </html>
   );
