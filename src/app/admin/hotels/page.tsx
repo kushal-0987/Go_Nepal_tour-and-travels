@@ -22,7 +22,6 @@ async function AdminHotelsGate() {
       initialHotels={data.hotels}
       initialProviders={data.providers}
       initialEnquiries={data.enquiries}
-      initialMediaItems={data.mediaItems}
     />
   );
 }

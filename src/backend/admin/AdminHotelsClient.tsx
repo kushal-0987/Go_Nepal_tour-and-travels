@@ -73,25 +73,6 @@ interface AdminEnquiryRow {
   createdAt: string;
 }
 
-interface AdminMediaRow {
-  id: string;
-  hotelId: string;
-  hotelName: string;
-  hotelSlug: string;
-  countrySlug: string;
-  localitySlug: string;
-  locality: string;
-  imageUrl: string;
-  altText: string;
-  category: string;
-  sourceUrl: string | null;
-  provider: string | null;
-  licence: string | null;
-  attribution: string | null;
-  verificationStatus: string;
-  isPrimary: boolean;
-}
-
 interface AdminHotelStats {
   totalHotels: number;
   publishedCount: number;
@@ -113,7 +94,6 @@ export default function AdminHotelsClient({
   initialHotels,
   initialProviders,
   initialEnquiries,
-  initialMediaItems,
 }: {
   admin: AdminIdentityDTO;
   permissions: readonly string[];
@@ -122,14 +102,11 @@ export default function AdminHotelsClient({
   initialHotels: AdminHotelRow[];
   initialProviders: AdminProviderRow[];
   initialEnquiries: AdminEnquiryRow[];
-  initialMediaItems: AdminMediaRow[];
 }) {
   const [hotels, setHotels] = useState(initialHotels);
-  const [mediaItems, setMediaItems] = useState(initialMediaItems);
-  const [mediaFilter, setMediaFilter] = useState<"ALL" | "PENDING" | "VERIFIED" | "REJECTED">("ALL");
   const [query, setQuery] = useState("");
   const [countryFilter, setCountryFilter] = useState("all");
-  const [tab, setTab] = useState<"properties" | "photos" | "providers" | "enquiries">("properties");
+  const [tab, setTab] = useState<"properties" | "providers" | "enquiries">("properties");
   const [savingId, setSavingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -137,117 +114,7 @@ export default function AdminHotelsClient({
     if (countryFilter !== "all" && h.countrySlug !== countryFilter) return false;
     if (query.trim()) {
       const q = query.trim().toLowerCase();
-      async function patchMedia(
-    mediaId: string,
-    verificationStatus: "VERIFIED" | "PENDING" | "REJECTED",
-  ) {
-    if (!canWrite) return;
-    setSavingId(mediaId);
-    setNotice(null);
-    try {
-      const res = await authFetch("/api/admin/hotels", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mediaId, verificationStatus }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        setNotice(data.error || "Photo update failed.");
-        return;
-      }
-      setMediaItems((prev) =>
-        prev.map((m) => (m.id === mediaId ? { ...m, verificationStatus } : m)),
-      );
-      window.dispatchEvent(new Event("admin:notifications-refresh"));
-      setNotice(`Photo marked as ${verificationStatus}.`);
-    } catch {
-      setNotice("Network error updating photo status.");
-    } finally {
-      setSavingId(null);
-    }
-  }
-
-  async function approveAllPendingPhotos() {
-    if (!canWrite) return;
-    setSavingId("BULK_PHOTOS");
-    setNotice(null);
-    try {
-      const res = await authFetch("/api/admin/hotels", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "APPROVE_ALL_PENDING_PHOTOS" }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        setNotice(data.error || "Bulk photo approval failed.");
-        return;
-      }
-      setMediaItems((prev) =>
-        prev.map((m) =>
-          m.verificationStatus === "PENDING"
-            ? { ...m, verificationStatus: "VERIFIED" }
-            : m,
-        ),
-      );
-      window.dispatchEvent(new Event("admin:notifications-refresh"));
-      setNotice(`Approved ${data.count ?? 0} pending photo(s).`);
-    } catch {
-      setNotice("Network error during bulk photo approval.");
-    } finally {
-      setSavingId(null);
-    }
-  }
-
-  async function approveAllPendingProperties() {
-    if (!canWrite) return;
-    setSavingId("BULK_PROPS");
-    setNotice(null);
-    try {
-      const res = await authFetch("/api/admin/hotels", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "APPROVE_ALL_PENDING_PROPERTIES" }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        setNotice(data.error || "Bulk property approval failed.");
-        return;
-      }
-      setHotels((prev) =>
-        prev.map((h) =>
-          h.verificationStatus === "PENDING_VERIFICATION" ||
-          h.publicationStatus === "PENDING_REVIEW"
-            ? {
-                ...h,
-                verificationStatus: "VERIFIED",
-                publicationStatus: "APPROVED",
-              }
-            : h,
-        ),
-      );
-      window.dispatchEvent(new Event("admin:notifications-refresh"));
-      setNotice(`Approved ${data.count ?? 0} pending propert(ies).`);
-    } catch {
-      setNotice("Network error during bulk property approval.");
-    } finally {
-      setSavingId(null);
-    }
-  }
-
-  const pendingPhotosCount = mediaItems.filter(
-    (m) => m.verificationStatus === "PENDING",
-  ).length;
-  const pendingPropsCount = hotels.filter(
-    (h) =>
-      h.verificationStatus === "PENDING_VERIFICATION" ||
-      h.publicationStatus === "PENDING_REVIEW",
-  ).length;
-
-  const filteredMedia = mediaItems.filter((m) =>
-    mediaFilter === "ALL" ? true : m.verificationStatus === mediaFilter,
-  );
-
-  return (
+      return (
         h.name.toLowerCase().includes(q) ||
         h.locality.toLowerCase().includes(q) ||
         h.internalCategory.toLowerCase().includes(q)
@@ -289,122 +156,12 @@ export default function AdminHotelsClient({
     }
   }
 
-  async function patchMedia(
-    mediaId: string,
-    verificationStatus: "VERIFIED" | "PENDING" | "REJECTED",
-  ) {
-    if (!canWrite) return;
-    setSavingId(mediaId);
-    setNotice(null);
-    try {
-      const res = await authFetch("/api/admin/hotels", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mediaId, verificationStatus }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        setNotice(data.error || "Photo update failed.");
-        return;
-      }
-      setMediaItems((prev) =>
-        prev.map((m) => (m.id === mediaId ? { ...m, verificationStatus } : m)),
-      );
-      window.dispatchEvent(new Event("admin:notifications-refresh"));
-      setNotice(`Photo marked as ${verificationStatus}.`);
-    } catch {
-      setNotice("Network error updating photo status.");
-    } finally {
-      setSavingId(null);
-    }
-  }
-
-  async function approveAllPendingPhotos() {
-    if (!canWrite) return;
-    setSavingId("BULK_PHOTOS");
-    setNotice(null);
-    try {
-      const res = await authFetch("/api/admin/hotels", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "APPROVE_ALL_PENDING_PHOTOS" }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        setNotice(data.error || "Bulk photo approval failed.");
-        return;
-      }
-      setMediaItems((prev) =>
-        prev.map((m) =>
-          m.verificationStatus === "PENDING"
-            ? { ...m, verificationStatus: "VERIFIED" }
-            : m,
-        ),
-      );
-      window.dispatchEvent(new Event("admin:notifications-refresh"));
-      setNotice(`Approved ${data.count ?? 0} pending photo(s).`);
-    } catch {
-      setNotice("Network error during bulk photo approval.");
-    } finally {
-      setSavingId(null);
-    }
-  }
-
-  async function approveAllPendingProperties() {
-    if (!canWrite) return;
-    setSavingId("BULK_PROPS");
-    setNotice(null);
-    try {
-      const res = await authFetch("/api/admin/hotels", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "APPROVE_ALL_PENDING_PROPERTIES" }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        setNotice(data.error || "Bulk property approval failed.");
-        return;
-      }
-      setHotels((prev) =>
-        prev.map((h) =>
-          h.verificationStatus === "PENDING_VERIFICATION" ||
-          h.publicationStatus === "PENDING_REVIEW"
-            ? {
-                ...h,
-                verificationStatus: "VERIFIED",
-                publicationStatus: "APPROVED",
-              }
-            : h,
-        ),
-      );
-      window.dispatchEvent(new Event("admin:notifications-refresh"));
-      setNotice(`Approved ${data.count ?? 0} pending propert(ies).`);
-    } catch {
-      setNotice("Network error during bulk property approval.");
-    } finally {
-      setSavingId(null);
-    }
-  }
-
-  const pendingPhotosCount = mediaItems.filter(
-    (m) => m.verificationStatus === "PENDING",
-  ).length;
-  const pendingPropsCount = hotels.filter(
-    (h) =>
-      h.verificationStatus === "PENDING_VERIFICATION" ||
-      h.publicationStatus === "PENDING_REVIEW",
-  ).length;
-
-  const filteredMedia = mediaItems.filter((m) =>
-    mediaFilter === "ALL" ? true : m.verificationStatus === mediaFilter,
-  );
-
   return (
     <AdminShell
       admin={admin}
       permissions={permissions}
       title="Hotels & Accommodation"
-      subtitle="Manage real verified properties, photo attribution, publication status, supplier API connections, and stay enquiries."
+      subtitle="Manage local-image hotel properties, publication status, supplier API connections, and stay enquiries."
       actions={
         <Link
           href="/hotels"
@@ -433,27 +190,27 @@ export default function AdminHotelsClient({
 
         <div className="rounded-2xl border border-slate-200 bg-white p-4">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-            <span>Verification Status</span>
+            <span>Verified Properties</span>
             <ShieldCheck className="h-4 w-4 text-emerald-600" />
           </div>
           <p className="mt-2 font-heading text-2xl font-bold text-[#0f1c2e]">
             {initialStats.verifiedCount}
           </p>
           <p className="mt-0.5 text-[11px] text-slate-500">
-            verified · {initialStats.pendingVerificationCount} source/pending
+            all images stored locally &amp; approved
           </p>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-4">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-            <span>Photos &amp; Tour Links</span>
+            <span>Local Photos &amp; Links</span>
             <ImageIcon className="h-4 w-4 text-[#0f766e]" />
           </div>
           <p className="mt-2 font-heading text-2xl font-bold text-[#0f1c2e]">
             {initialStats.tripStopLinkCount}
           </p>
           <p className="mt-0.5 text-[11px] text-slate-500">
-            exact-locality stop links · {initialStats.verifiedPhotosCount} verified photos
+            exact-locality stop links · {initialStats.verifiedPhotosCount} photos
           </p>
         </div>
 
@@ -478,47 +235,21 @@ export default function AdminHotelsClient({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex gap-2 rounded-xl border border-slate-200 bg-white p-1">
           {[
-            {
-              id: "properties" as const,
-              label: `Properties (${hotels.length})`,
-              alertCount: pendingPropsCount,
-            },
-            {
-              id: "photos" as const,
-              label: `Photos & Approval (${mediaItems.length})`,
-              alertCount: pendingPhotosCount,
-            },
-            {
-              id: "providers" as const,
-              label: `Supplier APIs (${initialProviders.length})`,
-              alertCount: 0,
-            },
-            {
-              id: "enquiries" as const,
-              label: `Enquiries (${initialEnquiries.length})`,
-              alertCount: 0,
-            },
+            { id: "properties" as const, label: `Properties (${hotels.length})` },
+            { id: "providers" as const, label: `Supplier APIs (${initialProviders.length})` },
+            { id: "enquiries" as const, label: `Enquiries (${initialEnquiries.length})` },
           ].map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
                 tab === t.id
                   ? "bg-[#0f766e] text-white"
                   : "text-slate-600 hover:bg-slate-100"
               }`}
             >
-              <span>{t.label}</span>
-              {t.alertCount > 0 && (
-                <span
-                  title={`${t.alertCount} awaiting approval`}
-                  className="inline-flex items-center gap-1 rounded-full bg-orange-500 px-1.5 py-0.5 text-[10px] font-extrabold text-white shadow-sm"
-                >
-                  <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
-                  {t.alertCount}
-                </span>
-              )}
+              {t.label}
             </button>
           ))}
         </div>
@@ -555,19 +286,6 @@ export default function AdminHotelsClient({
               <option value="tibet">Tibet</option>
               <option value="kailash">Kailash</option>
             </select>
-            {canWrite && pendingPropsCount > 0 && (
-              <button
-                type="button"
-                disabled={savingId === "BULK_PROPS"}
-                onClick={approveAllPendingProperties}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-4 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-orange-600 disabled:opacity-60 cursor-pointer"
-              >
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                {savingId === "BULK_PROPS"
-                  ? "Approving..."
-                  : `Approve All Pending (${pendingPropsCount})`}
-              </button>
-            )}
           </div>
 
           <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
@@ -577,7 +295,7 @@ export default function AdminHotelsClient({
                   <th className="px-4 py-3">Property</th>
                   <th className="px-4 py-3">Location</th>
                   <th className="px-4 py-3">Category / Star</th>
-                  <th className="px-4 py-3">Evidence</th>
+                  <th className="px-4 py-3">Media &amp; Sources</th>
                   <th className="px-4 py-3">Verification</th>
                   <th className="px-4 py-3">Publication</th>
                   <th className="px-4 py-3">Featured</th>
@@ -630,7 +348,7 @@ export default function AdminHotelsClient({
                     <td className="px-4 py-3 text-[11px] text-slate-600">
                       <span className="inline-flex items-center gap-1 mr-2">
                         <ImageIcon className="h-3 w-3" />
-                        {h.verifiedMediaCount}/{h.mediaCount}
+                        {h.mediaCount} local
                       </span>
                       <span className="inline-flex items-center gap-1">
                         <Link2 className="h-3 w-3" />
@@ -691,180 +409,7 @@ export default function AdminHotelsClient({
         </div>
       )}
 
-      {/* Tab 2: Photos & Approval Queue */}
-      {tab === "photos" && (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5">
-            <div className="flex flex-wrap gap-2">
-              {(["ALL", "PENDING", "VERIFIED", "REJECTED"] as const).map((status) => {
-                const count =
-                  status === "ALL"
-                    ? mediaItems.length
-                    : mediaItems.filter((m) => m.verificationStatus === status).length;
-                return (
-                  <button
-                    key={status}
-                    type="button"
-                    onClick={() => setMediaFilter(status)}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-bold cursor-pointer transition-colors ${
-                      mediaFilter === status
-                        ? "bg-[#0f1c2e] text-white"
-                        : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                    }`}
-                  >
-                    {status} ({count})
-                  </button>
-                );
-              })}
-            </div>
-            <div className="flex items-center gap-3">
-              {canWrite && pendingPhotosCount > 0 && (
-                <button
-                  type="button"
-                  disabled={savingId === "BULK_PHOTOS"}
-                  onClick={approveAllPendingPhotos}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-4 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-orange-600 disabled:opacity-60 cursor-pointer"
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  {savingId === "BULK_PHOTOS"
-                    ? "Approving All..."
-                    : `Approve All Pending (${pendingPhotosCount})`}
-                </button>
-              )}
-              <p className="text-xs text-slate-500 hidden sm:block">
-                Review property photos and attribution before publishing.
-              </p>
-            </div>
-          </div>
-
-          {filteredMedia.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
-              No photos match the selected status filter.
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredMedia.map((m) => (
-                <div
-                  key={m.id}
-                  className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
-                >
-                  <div className="relative aspect-[16/10] bg-slate-100">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={m.imageUrl}
-                      alt={m.altText}
-                      className="h-full w-full object-cover"
-                    />
-                    <span
-                      className={`absolute right-2.5 top-2.5 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold uppercase ${
-                        m.verificationStatus === "VERIFIED"
-                          ? "bg-emerald-600 text-white"
-                          : m.verificationStatus === "REJECTED"
-                          ? "bg-rose-600 text-white"
-                          : "bg-amber-500 text-white"
-                      }`}
-                    >
-                      {m.verificationStatus}
-                    </span>
-                    <span className="absolute left-2.5 top-2.5 rounded-full bg-black/65 px-2.5 py-0.5 text-[10.5px] font-semibold capitalize text-white">
-                      {m.category}
-                      {m.isPrimary ? " · Primary" : ""}
-                    </span>
-                  </div>
-
-                  <div className="flex flex-1 flex-col p-4 space-y-2">
-                    <div>
-                      <Link
-                        href={`/hotels/${m.countrySlug}/${m.localitySlug}/${m.hotelSlug}`}
-                        target="_blank"
-                        className="text-sm font-bold text-[#0f1c2e] hover:text-[#0f766e]"
-                      >
-                        {m.hotelName}
-                      </Link>
-                      <p className="text-[11px] capitalize text-slate-500">
-                        {m.locality} · {m.countrySlug}
-                      </p>
-                    </div>
-
-                    <p className="text-[11px] text-slate-600 line-clamp-2">
-                      <strong>Alt:</strong> {m.altText}
-                    </p>
-
-                    <div className="text-[11px] text-slate-500 space-y-0.5">
-                      {m.provider && (
-                        <p>
-                          <strong>Provider:</strong> {m.provider}
-                        </p>
-                      )}
-                      {m.licence && (
-                        <p>
-                          <strong>Licence:</strong> {m.licence}
-                        </p>
-                      )}
-                      {m.attribution && (
-                        <p>
-                          <strong>Attribution:</strong> {m.attribution}
-                        </p>
-                      )}
-                      {m.sourceUrl && (
-                        <a
-                          href={m.sourceUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 font-semibold text-[#0f766e] hover:underline"
-                        >
-                          Source URL <ExternalLink className="h-3 w-3" />
-                        </a>
-                      )}
-                    </div>
-
-                    <div className="mt-auto grid grid-cols-3 gap-1.5 pt-3 border-t border-slate-100">
-                      <button
-                        type="button"
-                        disabled={!canWrite || savingId === m.id}
-                        onClick={() => patchMedia(m.id, "VERIFIED")}
-                        className={`rounded-lg px-2 py-1.5 text-[11px] font-bold cursor-pointer transition-colors disabled:opacity-50 ${
-                          m.verificationStatus === "VERIFIED"
-                            ? "bg-emerald-600 text-white"
-                            : "bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
-                        }`}
-                      >
-                        Approve
-                      </button>
-                      <button
-                        type="button"
-                        disabled={!canWrite || savingId === m.id}
-                        onClick={() => patchMedia(m.id, "PENDING")}
-                        className={`rounded-lg px-2 py-1.5 text-[11px] font-bold cursor-pointer transition-colors disabled:opacity-50 ${
-                          m.verificationStatus === "PENDING"
-                            ? "bg-amber-500 text-white"
-                            : "bg-amber-50 text-amber-800 hover:bg-amber-100"
-                        }`}
-                      >
-                        Pending
-                      </button>
-                      <button
-                        type="button"
-                        disabled={!canWrite || savingId === m.id}
-                        onClick={() => patchMedia(m.id, "REJECTED")}
-                        className={`rounded-lg px-2 py-1.5 text-[11px] font-bold cursor-pointer transition-colors disabled:opacity-50 ${
-                          m.verificationStatus === "REJECTED"
-                            ? "bg-rose-600 text-white"
-                            : "bg-rose-50 text-rose-800 hover:bg-rose-100"
-                        }`}
-                      >
-                        Reject
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Tab 3: Supplier APIs */}
+      {/* Tab 2: Supplier APIs */}
       {tab === "providers" && (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {initialProviders.map((p) => (
