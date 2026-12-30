@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import "@/frontend/styles/globals.css";
 import { getSiteSettings } from "@/backend/lib/data";
 import { getSiteUrl } from "@/backend/lib/seo";
@@ -55,7 +55,9 @@ export default async function RootLayout({
         />
         <GoogleTranslateMount />
         {children}
-        <WhatsAppFloatButton phone={settings.whatsappNumber || "9779823456678"} />
+        <Suspense fallback={null}>
+          <WhatsAppFloatButton phone={settings.whatsappNumber || "9779823456678"} />
+        </Suspense>
       </body>
     </html>
   );
