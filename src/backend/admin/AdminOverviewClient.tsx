@@ -188,35 +188,59 @@ export default function AdminOverviewClient({
       admin={admin}
       permissions={permissions}
       title="Good morning, Go Nepal!"
-      subtitle="Manage your website, tours, treks, and live operations from one place."
+      subtitle={
+        pendingAlerts > 0
+          ? `${stats.bookingsPending} pending booking${
+              stats.bookingsPending === 1 ? "" : "s"
+            } · ${stats.inquiriesNew} new inquir${
+              stats.inquiriesNew === 1 ? "y" : "ies"
+            } waiting for a reply.`
+          : "All caught up — add tours, publish a guide, or update your theme."
+      }
       actions={
-        <div className="flex flex-wrap items-center gap-2.5">
-          <form onSubmit={handleQuickSearch} className="relative hidden sm:block">
-            <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <div className="flex flex-wrap lg:flex-nowrap items-center gap-1.5">
+          <form onSubmit={handleQuickSearch} className="relative hidden xl:block">
+            <Search className="h-3.5 w-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search trips & tours..."
-              className="w-56 rounded-full border border-slate-200 bg-[#f8fafc] pl-9 pr-4 py-1.5 text-xs font-medium text-[#0f1c2e] focus:border-[#0f766e] focus:bg-white focus:outline-none"
+              placeholder="Search trips..."
+              className="w-36 2xl:w-44 rounded-full border border-slate-200 bg-[#f8fafc] pl-8 pr-3 py-1.5 text-[11.5px] font-medium text-[#0f1c2e] focus:border-[#0f766e] focus:bg-white focus:outline-none"
             />
           </form>
 
           <Link
+            href="/admin/trips"
+            className="inline-flex items-center gap-1 rounded-full bg-[#0f766e] px-2.5 py-1.5 text-[11.5px] font-bold text-white hover:bg-[#0d9488] transition-colors whitespace-nowrap"
+          >
+            <Mountain className="h-3.5 w-3.5" />
+            Manage Trips
+          </Link>
+
+          <Link
+            href="/admin/appearance"
+            className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-[11.5px] font-bold text-[#0f1c2e] hover:border-[#0f766e] hover:text-[#0f766e] transition-colors whitespace-nowrap"
+          >
+            <Palette className="h-3.5 w-3.5 text-[#0f766e]" />
+            Theme &amp; Navbar
+          </Link>
+
+          <Link
             href="/"
             target="_blank"
-            className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11.5px] font-bold text-emerald-700 hover:bg-emerald-100 transition-colors whitespace-nowrap"
           >
-            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-            Website Live
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            Live
           </Link>
 
           <Link
             href="/admin/bookings"
             aria-label="Pending notifications"
-            className="relative grid h-9 w-9 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 hover:border-[#0f766e] hover:text-[#0f766e] transition-colors"
+            className="relative grid h-8 w-8 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 hover:border-[#0f766e] hover:text-[#0f766e] transition-colors shrink-0"
           >
-            <Bell className="h-4 w-4" />
+            <Bell className="h-3.5 w-3.5" />
             {pendingAlerts > 0 && (
               <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">
                 {pendingAlerts > 99 ? "99+" : pendingAlerts}
@@ -224,63 +248,13 @@ export default function AdminOverviewClient({
             )}
           </Link>
 
-          <span className="grid h-9 w-9 place-items-center rounded-full bg-[#0f1c2e] text-xs font-extrabold text-white">
+          <span className="grid h-8 w-8 place-items-center rounded-full bg-[#0f1c2e] text-xs font-extrabold text-white shrink-0">
             {avatarInitial}
           </span>
         </div>
       }
     >
-      {/* 1. MISTY HIMALAYAN WELCOME BANNER */}
-      <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white px-6 py-5 shadow-xs">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/assets/footer-mountains.webp"
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none absolute right-0 top-0 h-full w-1/2 object-cover object-bottom opacity-20"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white via-white/95 to-transparent"
-        />
-        <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#0f766e]">
-              &mdash; Daily Operations Snapshot
-            </p>
-            <h2 className="mt-1 font-heading text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0f1c2e]">
-              What&apos;s next today?
-            </h2>
-            <p className="mt-1 text-sm text-slate-600">
-              {pendingAlerts > 0
-                ? `You have ${stats.bookingsPending} pending booking${
-                    stats.bookingsPending === 1 ? "" : "s"
-                  } and ${stats.inquiriesNew} new inquir${
-                    stats.inquiriesNew === 1 ? "y" : "ies"
-                  } waiting for a reply.`
-                : "Everything is caught up — a great time to add new tours, publish a travel guide, or refresh your homepage theme."}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Link
-              href="/admin/trips"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0f766e] px-4 py-2 text-xs font-bold text-white hover:bg-[#0d9488] transition-colors"
-            >
-              <Mountain className="h-3.5 w-3.5" />
-              Manage Trips &amp; Tours
-            </Link>
-            <Link
-              href="/admin/appearance"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-[#0f1c2e] hover:border-[#0f766e] hover:text-[#0f766e] transition-colors"
-            >
-              <Palette className="h-3.5 w-3.5 text-[#0f766e]" />
-              Theme &amp; Navbar
-            </Link>
-          </div>
-        </div>
-      </div>
-
-      {/* 2. 2-COLUMN LIVE TABLES: RECENT BOOKINGS & RECENT INQUIRIES */}
+      {/* 1. 2-COLUMN LIVE TABLES: RECENT BOOKINGS & RECENT INQUIRIES */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
         {/* Recent Bookings */}
         <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
