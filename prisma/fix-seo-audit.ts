@@ -316,12 +316,111 @@ const REGION_SEO_FIXES: Record<
   },
 };
 
+const SITE_SETTING_SEO_FIX = {
+  defaultMetaTitle: "Go Nepal | Treks, Tours, India, Tibet, Kailash & Hotels",
+  defaultMetaDescription:
+    "GoNepal Tours & Travel Pvt. Ltd. — Nepal trekking & tours across all 7 provinces, India, Tibet & Kailash packages, verified hotels, and vehicle rental.",
+};
+
+const PAGE_SEO_FIXES: Record<
+  string,
+  {
+    metaTitle: string;
+    metaDescription: string;
+    ogTitle: string;
+    ogDescription: string;
+    metaKeywords?: string[];
+  }
+> = {
+  "/": {
+    metaTitle: "Go Nepal | Nepal Treks, Tours, India, Tibet & Kailash",
+    metaDescription:
+      "Verified Nepal trekking, cultural & pilgrimage tours across 7 provinces, India, Tibet & Mount Kailash packages, hotels, and private vehicle rental.",
+    ogTitle: "Go Nepal | Nepal Treks, Tours, India, Tibet & Kailash",
+    ogDescription:
+      "Verified Nepal trekking, cultural & pilgrimage tours across 7 provinces, India, Tibet & Mount Kailash packages, hotels, and private vehicle rental.",
+    metaKeywords: [
+      "Go Nepal",
+      "GoNepal Tours and Travel",
+      "Nepal trekking",
+      "Nepal tour packages",
+      "India pilgrimage tours",
+      "Tibet tours",
+      "Kailash Mansarovar Yatra",
+      "Everest Base Camp Trek",
+      "Nepal hotels",
+      "Nepal vehicle rental",
+    ],
+  },
+  "/destinations": {
+    metaTitle: "Nepal, India, Tibet, Kailash & Bhutan Packages | Go Nepal",
+    metaDescription:
+      "Browse curated trekking routes, cultural tours, pilgrimage circuits, wildlife safaris, and expeditions across Nepal, India, Tibet, Kailash & Bhutan.",
+    ogTitle: "Nepal, India, Tibet, Kailash & Bhutan Packages | Go Nepal",
+    ogDescription:
+      "Browse curated trekking routes, cultural tours, pilgrimage circuits, wildlife safaris, and expeditions across Nepal, India, Tibet, Kailash & Bhutan.",
+    metaKeywords: [
+      "Nepal trekking packages",
+      "Nepal tours",
+      "India pilgrimage tours",
+      "Tibet tours",
+      "Kailash tours",
+      "Bhutan trekking",
+    ],
+  },
+  "/about": {
+    metaTitle: "About Go Nepal | Licensed Travel & Trekking Agency",
+    metaDescription:
+      "GoNepal Tours and Travel Pvt. Ltd. — NTB, TAAN & NMA registered travel and trekking agency based in Bhaktapur, Nepal with certified local guides.",
+    ogTitle: "About Go Nepal | Licensed Travel & Trekking Agency",
+    ogDescription:
+      "GoNepal Tours and Travel Pvt. Ltd. — NTB, TAAN & NMA registered travel and trekking agency based in Bhaktapur, Nepal with certified local guides.",
+    metaKeywords: [
+      "Go Nepal",
+      "GoNepal Tours and Travel",
+      "Nepal trekking agency",
+      "Bhaktapur travel agency",
+      "TAAN registered Nepal trekking",
+    ],
+  },
+  "/contact": {
+    metaTitle: "Contact Go Nepal | Custom Tour & Trek Consultation",
+    metaDescription:
+      "Speak directly with our Nepal travel planners in Bhaktapur for custom itineraries, permits, hotels, vehicle rentals, and real-time route support.",
+    ogTitle: "Contact Go Nepal | Custom Tour & Trek Consultation",
+    ogDescription:
+      "Speak directly with our Nepal travel planners in Bhaktapur for custom itineraries, permits, hotels, vehicle rentals, and real-time route support.",
+    metaKeywords: [
+      "Contact Go Nepal",
+      "Nepal travel office",
+      "Custom Nepal tour quote",
+      "Bhaktapur travel agency",
+    ],
+  },
+};
+
 async function main() {
   assertDatabaseSafety();
 
+  let siteSettingUpdated = 0;
+  let pagesUpdated = 0;
   let tripsUpdated = 0;
   let blogsUpdated = 0;
   let regionsUpdated = 0;
+
+  const siteRes = await prisma.siteSetting.updateMany({
+    where: { id: "default" },
+    data: SITE_SETTING_SEO_FIX,
+  });
+  siteSettingUpdated += siteRes.count;
+
+  for (const [routePath, seo] of Object.entries(PAGE_SEO_FIXES)) {
+    const res = await prisma.pageSeo.updateMany({
+      where: { routePath },
+      data: seo,
+    });
+    pagesUpdated += res.count;
+  }
 
   for (const [slug, seo] of Object.entries(TRIP_SEO_FIXES)) {
     const res = await prisma.trip.updateMany({ where: { slug }, data: seo });
@@ -338,7 +437,15 @@ async function main() {
     regionsUpdated += res.count;
   }
 
-  console.log(JSON.stringify({ tripsUpdated, blogsUpdated, regionsUpdated }));
+  console.log(
+    JSON.stringify({
+      siteSettingUpdated,
+      pagesUpdated,
+      tripsUpdated,
+      blogsUpdated,
+      regionsUpdated,
+    }),
+  );
 }
 
 main()

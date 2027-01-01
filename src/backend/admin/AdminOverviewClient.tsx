@@ -280,7 +280,153 @@ export default function AdminOverviewClient({
         </div>
       </div>
 
-      {/* 2. 4 CONNECTED KPI STAT CARDS */}
+      {/* 2. 2-COLUMN LIVE TABLES: RECENT BOOKINGS & RECENT INQUIRIES */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+        {/* Recent Bookings */}
+        <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <span className="grid h-7 w-7 place-items-center rounded-lg bg-[#e6f4f1] text-[#0f766e]">
+                <CalendarClock className="h-4 w-4" />
+              </span>
+              <h3 className="text-sm font-extrabold text-[#0f1c2e]">
+                Recent Bookings
+              </h3>
+            </div>
+            <Link
+              href="/admin/bookings"
+              className="text-xs font-bold text-[#0f766e] hover:underline"
+            >
+              View All →
+            </Link>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  <th className="pb-2.5">Customer</th>
+                  <th className="pb-2.5">Trip</th>
+                  <th className="pb-2.5">Date</th>
+                  <th className="pb-2.5 text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {recentBookings.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={4}
+                      className="py-6 text-center text-slate-500 font-medium"
+                    >
+                      No bookings yet.
+                    </td>
+                  </tr>
+                ) : (
+                  recentBookings.map((b) => (
+                    <tr key={b.id} className="hover:bg-slate-50/70">
+                      <td className="py-3 font-bold text-[#0f1c2e]">
+                        <span className="inline-flex items-center gap-2">
+                          <span className="grid h-7 w-7 rounded-full bg-sky-100 text-sky-700 text-[11px] font-extrabold place-items-center shrink-0">
+                            {b.customerName.charAt(0).toUpperCase()}
+                          </span>
+                          <span className="truncate max-w-[130px]">
+                            {b.customerName}
+                          </span>
+                        </span>
+                      </td>
+                      <td className="py-3 text-slate-600 truncate max-w-[150px]">
+                        {b.tripName}
+                      </td>
+                      <td className="py-3 text-slate-500 whitespace-nowrap">
+                        {formatShortDate(b.createdAt)}
+                      </td>
+                      <td className="py-3 text-right">
+                        <span
+                          className={`inline-block rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${statusPillClass(
+                            b.status
+                          )}`}
+                        >
+                          {b.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {/* Recent Inquiries */}
+        <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <span className="grid h-7 w-7 place-items-center rounded-lg bg-[#e6f4f1] text-[#0f766e]">
+                <Mail className="h-4 w-4" />
+              </span>
+              <h3 className="text-sm font-extrabold text-[#0f1c2e]">
+                Recent Inquiries
+              </h3>
+            </div>
+            <Link
+              href="/admin/bookings"
+              className="text-xs font-bold text-[#0f766e] hover:underline"
+            >
+              View All →
+            </Link>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  <th className="pb-2.5">Name</th>
+                  <th className="pb-2.5">Subject</th>
+                  <th className="pb-2.5">Date</th>
+                  <th className="pb-2.5 text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {recentInquiries.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={4}
+                      className="py-6 text-center text-slate-500 font-medium"
+                    >
+                      No inquiries yet.
+                    </td>
+                  </tr>
+                ) : (
+                  recentInquiries.map((inq) => (
+                    <tr key={inq.id} className="hover:bg-slate-50/70">
+                      <td className="py-3 font-bold text-[#0f1c2e]">
+                        {inq.fullName}
+                      </td>
+                      <td className="py-3 text-slate-600 truncate max-w-[160px]">
+                        {inq.interest || inq.type}
+                      </td>
+                      <td className="py-3 text-slate-500 whitespace-nowrap">
+                        {formatShortDate(inq.createdAt)}
+                      </td>
+                      <td className="py-3 text-right">
+                        <span
+                          className={`inline-block rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${statusPillClass(
+                            inq.status
+                          )}`}
+                        >
+                          {inq.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      {/* 3. 4 CONNECTED KPI STAT CARDS */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <Link
           href="/admin/taxonomy"
@@ -586,152 +732,6 @@ export default function AdminOverviewClient({
           </div>
         </div>
       </section>
-
-      {/* 5. BOTTOM 2-COLUMN LIVE TABLES: RECENT BOOKINGS & RECENT INQUIRIES */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
-        {/* Recent Bookings */}
-        <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <span className="grid h-7 w-7 place-items-center rounded-lg bg-[#e6f4f1] text-[#0f766e]">
-                <CalendarClock className="h-4 w-4" />
-              </span>
-              <h3 className="text-sm font-extrabold text-[#0f1c2e]">
-                Recent Bookings
-              </h3>
-            </div>
-            <Link
-              href="/admin/bookings"
-              className="text-xs font-bold text-[#0f766e] hover:underline"
-            >
-              View All →
-            </Link>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  <th className="pb-2.5">Customer</th>
-                  <th className="pb-2.5">Trip</th>
-                  <th className="pb-2.5">Date</th>
-                  <th className="pb-2.5 text-right">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {recentBookings.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={4}
-                      className="py-6 text-center text-slate-500 font-medium"
-                    >
-                      No bookings yet.
-                    </td>
-                  </tr>
-                ) : (
-                  recentBookings.map((b) => (
-                    <tr key={b.id} className="hover:bg-slate-50/70">
-                      <td className="py-3 font-bold text-[#0f1c2e]">
-                        <span className="inline-flex items-center gap-2">
-                          <span className="grid h-7 w-7 rounded-full bg-sky-100 text-sky-700 text-[11px] font-extrabold place-items-center shrink-0">
-                            {b.customerName.charAt(0).toUpperCase()}
-                          </span>
-                          <span className="truncate max-w-[130px]">
-                            {b.customerName}
-                          </span>
-                        </span>
-                      </td>
-                      <td className="py-3 text-slate-600 truncate max-w-[150px]">
-                        {b.tripName}
-                      </td>
-                      <td className="py-3 text-slate-500 whitespace-nowrap">
-                        {formatShortDate(b.createdAt)}
-                      </td>
-                      <td className="py-3 text-right">
-                        <span
-                          className={`inline-block rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${statusPillClass(
-                            b.status
-                          )}`}
-                        >
-                          {b.status}
-                        </span>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        {/* Recent Inquiries */}
-        <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <span className="grid h-7 w-7 place-items-center rounded-lg bg-[#e6f4f1] text-[#0f766e]">
-                <Mail className="h-4 w-4" />
-              </span>
-              <h3 className="text-sm font-extrabold text-[#0f1c2e]">
-                Recent Inquiries
-              </h3>
-            </div>
-            <Link
-              href="/admin/bookings"
-              className="text-xs font-bold text-[#0f766e] hover:underline"
-            >
-              View All →
-            </Link>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  <th className="pb-2.5">Name</th>
-                  <th className="pb-2.5">Subject</th>
-                  <th className="pb-2.5">Date</th>
-                  <th className="pb-2.5 text-right">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {recentInquiries.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={4}
-                      className="py-6 text-center text-slate-500 font-medium"
-                    >
-                      No inquiries yet.
-                    </td>
-                  </tr>
-                ) : (
-                  recentInquiries.map((inq) => (
-                    <tr key={inq.id} className="hover:bg-slate-50/70">
-                      <td className="py-3 font-bold text-[#0f1c2e]">
-                        {inq.fullName}
-                      </td>
-                      <td className="py-3 text-slate-600 truncate max-w-[160px]">
-                        {inq.interest || inq.type}
-                      </td>
-                      <td className="py-3 text-slate-500 whitespace-nowrap">
-                        {formatShortDate(inq.createdAt)}
-                      </td>
-                      <td className="py-3 text-right">
-                        <span
-                          className={`inline-block rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${statusPillClass(
-                            inq.status
-                          )}`}
-                        >
-                          {inq.status}
-                        </span>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </div>
     </AdminShell>
   );
 }
