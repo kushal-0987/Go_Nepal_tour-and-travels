@@ -10,7 +10,7 @@ import type {
 
 export function getSiteUrl(): string {
   const raw =
-    process.env.NEXT_PUBLIC_SITE_URL || "https://gonepalexpedition.com";
+    process.env.NEXT_PUBLIC_SITE_URL || "https://gonepaltravels.com";
   return raw.replace(/\/+$/, "");
 }
 
@@ -267,72 +267,60 @@ export function buildOrganizationJsonLd(settings: SiteSettingDTO) {
   return {
     "@context": "https://schema.org",
     "@type": ["TravelAgency", "LocalBusiness"],
-    name: settings.siteName,
-    alternateName: [
-      "Go Nepal Expedition",
-      "Go Nepal Expedition",
-      "Go Nepal Expedition",
-      "Go Nepal Expedition",
-    ],
-    description: settings.defaultMetaDescription,
+    name: settings.siteName || "GoNepal Tours and Travel Pvt. Ltd.",
+    alternateName: ["Go Nepal", "GoNepal Travels", "Go Nepal Travels"],
+    description:
+      settings.defaultMetaDescription ||
+      "Nepal trekking, cultural tours, India, Tibet & Kailash pilgrimages, verified hotels, and private vehicle rental.",
     url: getSiteUrl(),
     logo: absoluteUrl("/assets/Logo-dark.png"),
     image: absoluteUrl(settings.defaultOgImage),
-    telephone: settings.contactPhone,
-    email: settings.contactEmail,
+    telephone: settings.contactPhone || "+977 9823456678",
+    email: settings.contactEmail || "info@gonepaltravels.com",
     address: {
       "@type": "PostalAddress",
-      streetAddress: settings.officeAddress,
-      addressLocality: "Kathmandu",
+      streetAddress:
+        settings.officeAddress || "Shainen Marge, Bobe Planning, Bhaktapur, Nepal",
+      addressLocality: "Bhaktapur",
       addressRegion: "Bagmati",
-      postalCode: "44600",
+      postalCode: "44800",
       addressCountry: "NP",
     },
     geo: {
       "@type": "GeoCoordinates",
-      latitude: 27.7154,
-      longitude: 85.3123,
+      latitude: 27.671,
+      longitude: 85.4298,
     },
     areaServed: [
       "Nepal",
+      "India",
       "Tibet",
+      "Mount Kailash",
       "Bhutan",
       "Everest Region",
       "Annapurna Region",
       "Manaslu Region",
       "Langtang Region",
+      "Sudurpaschim Province",
+      "Karnali Province",
     ],
     knowsAbout: [
       "Nepal Trekking",
-      "Everest Base Camp Trek",
-      "Annapurna Circuit Trek",
-      "Manaslu Circuit Trek",
-      "Tibet Overland & Mount Kailash Tours",
+      "Nepal Cultural & Pilgrimage Tours",
+      "India Pilgrimage Tours",
+      "Tibet Overland & Cultural Tours",
+      "Mount Kailash Manasarovar Yatra",
       "Bhutan Cultural & Trekking Tours",
-      "Himalayan Peak Climbing",
-      "High-Altitude Acclimatization Safety",
+      "Hotels & Mountain Lodges",
+      "Nepal Vehicle Rental",
     ],
     ...(settings.registrationNo ? { identifier: settings.registrationNo } : {}),
-    memberOf: [
-      {
-        "@type": "Organization",
-        name: "Trekking Agencies' Association of Nepal (TAAN)",
-      },
-      {
-        "@type": "Organization",
-        name: "Nepal Mountaineering Association (NMA)",
-      },
-      {
-        "@type": "Organization",
-        name: "Nepal Tourism Board (NTB)",
-      },
-    ],
     contactPoint: {
       "@type": "ContactPoint",
-      telephone: settings.contactPhone,
-      email: settings.contactEmail,
+      telephone: settings.contactPhone || "+977 9823456678",
+      email: settings.contactEmail || "info@gonepaltravels.com",
       contactType: "customer service",
-      availableLanguage: ["English", "Nepali"],
+      availableLanguage: ["English", "Nepali", "Hindi", "Chinese"],
     },
     priceRange: "$$$",
     ...(sameAs.length > 0 ? { sameAs } : {}),
@@ -397,13 +385,8 @@ export function buildWebSiteJsonLd(settings: SiteSettingDTO) {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
-    name: settings.siteName,
-    alternateName: [
-      "Go Nepal Expedition",
-      "Go Nepal Expedition",
-      "Go Nepal Expedition",
-      "Go Nepal Expedition",
-    ],
+    name: settings.siteName || "GoNepal Tours and Travel Pvt. Ltd.",
+    alternateName: ["Go Nepal", "GoNepal Travels"],
     url: getSiteUrl(),
     potentialAction: {
       "@type": "SearchAction",
