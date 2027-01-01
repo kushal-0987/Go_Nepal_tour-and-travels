@@ -2818,8 +2818,9 @@ export default function GoNepalHomeClient({
           <LanguageSwitcher variant="glass" compact />
           <button
             type="button"
-            className="nav-mobile-icon-btn"
+            className="nav-search-btn"
             aria-label="Search treks and tours"
+            title="Search treks and tours"
             onClick={() => setSearchOpen(true)}
           >
             <svg

@@ -3117,6 +3117,28 @@
       transform: translateY(-1px);
     }
 
+    .nav-search-btn {
+      display: grid;
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid rgba(15, 28, 46, 0.14);
+      color: #0f1c2e;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      place-items: center;
+      cursor: pointer;
+      transition: border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+      flex-shrink: 0;
+    }
+
+    .nav-search-btn:hover {
+      border-color: #0f766e;
+      color: #0f766e;
+      transform: translateY(-1px);
+    }
+
     .nav-mobile-icon-btn {
       display: none;
       width: 36px;
