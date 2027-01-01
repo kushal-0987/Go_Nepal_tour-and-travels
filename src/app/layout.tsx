@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 import "@/frontend/styles/globals.css";
 import { getSiteSettings } from "@/backend/lib/data";
-import { getSiteUrl } from "@/backend/lib/seo";
+import {
+  buildOrganizationJsonLd,
+  buildWebSiteJsonLd,
+  getSiteUrl,
+} from "@/backend/lib/seo";
 import { GoogleAnalytics } from "@/frontend/components/analytics/GoogleAnalytics";
 import GoogleTranslateMount from "@/frontend/components/public/GoogleTranslateMount";
 import WhatsAppFloatButton from "@/frontend/components/public/WhatsAppFloatButton";
@@ -13,12 +17,25 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(siteUrl),
     title: {
-      default: "Go Nepal Expedition | Everest, Annapurna & Himalayan Trekking",
-      template: `%s | ${settings.siteName || "Go Nepal Expedition"}`,
+      default:
+        "Go Nepal | Nepal Trekking, Tours, India, Tibet, Kailash, Hotels & Vehicle Rental",
+      template: `%s | Go Nepal`,
     },
     description:
-      settings.defaultMetaDescription ||
-      "Locally operated Himalayan trekking expeditions in Nepal: Everest Base Camp, Annapurna Sanctuary, Manaslu Circuit, Langtang Valley, Helicopter returns & cultural tours.",
+      "GoNepal Tours and Travel Pvt. Ltd. — Verified Nepal trekking, cultural & pilgrimage tours across all 7 provinces, India, Tibet & Mount Kailash packages, hotels, and private vehicle rental.",
+    alternates: {
+      canonical: siteUrl,
+    },
+    openGraph: {
+      type: "website",
+      locale: "en_US",
+      siteName: "GoNepal Tours and Travel Pvt. Ltd.",
+      url: siteUrl,
+      title:
+        "Go Nepal | Nepal Trekking, Tours, India, Tibet, Kailash, Hotels & Vehicle Rental",
+      description:
+        "Verified Nepal trekking, cultural & pilgrimage tours across all 7 provinces, India, Tibet & Mount Kailash packages, hotels, and private vehicle rental.",
+    },
     verification: {
       ...(settings.googleSiteVerification
         ? { google: settings.googleSiteVerification }
@@ -49,6 +66,18 @@ export default async function RootLayout({
         />
       </head>
       <body className="antialiased bg-white text-[#0f1c2e]">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(buildOrganizationJsonLd(settings)),
+          }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(buildWebSiteJsonLd(settings)),
+          }}
+        />
         <GoogleAnalytics
           gaMeasurementId={settings.gaMeasurementId}
           gtmContainerId={settings.gtmContainerId}
