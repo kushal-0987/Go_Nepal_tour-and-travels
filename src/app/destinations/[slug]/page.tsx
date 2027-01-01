@@ -10,6 +10,11 @@ import {
   getTripBySlugForAdminPreview,
 } from "@/backend/lib/provinces";
 import { sanitizeRichHtml } from "@/backend/lib/html-sanitize";
+import {
+  buildBreadcrumbJsonLd,
+  buildFaqJsonLd,
+  getSiteUrl,
+} from "@/backend/lib/seo";
 import PublicSubpageShell from "@/frontend/components/public/PublicSubpageShell";
 import PublicTrekGridCard, {
   resolveDisplayUsd,
@@ -130,10 +135,29 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const trip = await getTripBySlug(slug);
-  if (!trip) return { title: "Trek Not Found" };
+  if (!trip) return { title: "Package Not Found" };
+  const title = trip.metaTitle || `${trip.name} (${trip.days} Days)`;
+  const description =
+    trip.metaDescription || trip.tagline || trip.overview.slice(0, 160);
+  const canonical = `https://gonepaltravels.com/destinations/${trip.slug}`;
+  const ogImg = trip.ogImage || trip.image;
   return {
-    title: trip.metaTitle || `${trip.name} (${trip.days} Days)`,
-    description: trip.metaDescription || trip.tagline,
+    title,
+    description,
+    alternates: { canonical },
+    openGraph: {
+      type: "website",
+      title,
+      description,
+      url: canonical,
+      images: ogImg ? [{ url: ogImg, alt: trip.name }] : undefined,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: ogImg ? [ogImg] : undefined,
+    },
   };
 }
 
@@ -191,8 +215,74 @@ export default async function TripDetailPage({
       ? "/images/provinces/image-pending-verification.svg"
       : resolveHdTripHero(trip);
 
+  const siteUrl = getSiteUrl();
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "Destinations", path: "/destinations" },
+    { name: trip.name, path: `/destinations/${trip.slug}` },
+  ]);
+  const tripJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "TouristTrip",
+    name: trip.name,
+    description: trip.overview || trip.tagline,
+    url: `${siteUrl}/destinations/${trip.slug}`,
+    image: `${siteUrl}${heroImageSrc}`,
+    duration: `P${Math.max(1, trip.days)}D`,
+    touristType: trip.categories,
+    provider: {
+      "@type": "TravelAgency",
+      name: "GoNepal Tours and Travel Pvt. Ltd.",
+      url: siteUrl,
+    },
+    ...(trip.itinerary.length > 0
+      ? {
+          itinerary: {
+            "@type": "ItemList",
+            numberOfItems: trip.itinerary.length,
+            itemListElement: trip.itinerary.map((day, idx) => ({
+              "@type": "ListItem",
+              position: idx + 1,
+              name: `${day.day}: ${day.title}`,
+              ...(day.note ? { description: day.note } : {}),
+            })),
+          },
+        }
+      : {}),
+    ...(showPrice && usdPrice > 0
+      ? {
+          offers: {
+            "@type": "Offer",
+            price: usdPrice,
+            priceCurrency: "USD",
+            url: `${siteUrl}/destinations/${trip.slug}#book`,
+          },
+        }
+      : {}),
+  };
+  const faqJsonLd =
+    trip.faqs.length > 0
+      ? buildFaqJsonLd(
+          trip.faqs.map((f) => ({ question: f.question, answer: f.answer }))
+        )
+      : null;
+
   return (
     <PublicSubpageShell>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(tripJsonLd) }}
+      />
+      {faqJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+        />
+      )}
       {/* Admin-only Draft Preview Banner */}
       {extras && !extras.isPublished && isAdminPreview && (
         <div className="bg-amber-50 border-b border-amber-300 px-4 py-3 text-center text-xs sm:text-sm font-semibold text-amber-950">
