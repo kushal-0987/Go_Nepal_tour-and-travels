@@ -7,9 +7,30 @@ import TripCompareClient from "@/frontend/components/public/TripCompareClient";
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "Compare Tours & Treks | Go Nepal",
+  title: "Compare Tours & Treks Side-by-Side",
   description:
-    "Compare popular tours, pilgrimages, wildlife safaris, and Himalayan trekking routes side-by-side across duration, altitude, daily cost, pacing, and best seasons.",
+    "Compare popular Nepal tours, pilgrimages, wildlife safaris, and Himalayan trekking routes side-by-side across duration, altitude, daily cost, pacing, and best seasons.",
+  keywords: [
+    "compare Nepal treks",
+    "compare Nepal tours",
+    "Everest vs Annapurna",
+    "Chitwan vs Bardiya",
+    "Nepal travel planner",
+  ],
+  alternates: { canonical: "https://gonepaltravels.com/compare" },
+  openGraph: {
+    type: "website",
+    title: "Compare Tours & Treks Side-by-Side | Go Nepal",
+    description:
+      "Compare popular Nepal tours, pilgrimages, wildlife safaris, and Himalayan trekking routes side-by-side.",
+    url: "https://gonepaltravels.com/compare",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Compare Tours & Treks Side-by-Side | Go Nepal",
+    description:
+      "Compare popular Nepal tours, pilgrimages, wildlife safaris, and Himalayan trekking routes side-by-side.",
+  },
 };
 
 export default async function ComparePage({
